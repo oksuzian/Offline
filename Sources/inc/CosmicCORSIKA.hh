@@ -3,6 +3,7 @@
 #ifndef Sources_inc_CosmicCORSIKA_hh
 #define Sources_inc_CosmicCORSIKA_hh
 
+#include <cstdint>
 #include <set>
 #include <vector>
 
@@ -49,6 +50,9 @@ struct Config
   fhicl::Atom<unsigned int> runNumber{Name("runNumber"), Comment("First run number"), 0};
   fhicl::Atom<std::string> module_label{Name("module_label"), Comment("Art module label"), ""};
   fhicl::Atom<std::string> module_type{Name("module_type"), Comment("Art module type"), ""};
+  // Used by art itself; they have to be declared here to pass the validation
+  fhicl::Atom<int64_t> maxEvents{Name("maxEvents"), Comment("Maximum number of events, -1 for all"), -1};
+  fhicl::Atom<int64_t> maxSubRuns{Name("maxSubRuns"), Comment("Maximum number of subruns, -1 for all"), -1};
   fhicl::Atom<bool> projectToTargetBox{Name("projectToTargetBox"), Comment("Store only events that cross the target box"), false};
   fhicl::Atom<float> showerAreaExtension{Name("showerAreaExtension"), Comment("Extension of the generation box on the xz plane")};
   fhicl::Atom<float> tOffset{Name("tOffset"), Comment("Time offset (ns)"), 0};
