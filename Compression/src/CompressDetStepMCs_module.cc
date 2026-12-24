@@ -548,7 +548,8 @@ void mu2e::CompressDetStepMCs::compressSimParticles(const art::Event& event) {
       // Go through the truncated SimParticles and fix the parent/child links
       for (const auto& i_truncatedSimPart : _simParticlesToTruncate[i_product_id]) {
         //    for (auto& i_simParticle : *_newSimParticles) {
-        mu2e::SimParticle& newsim = (*_newSimParticles)[i_truncatedSimPart->id()];//_newSimParticles->at(i_truncatedSimPart.second);//i_simParticle.second;
+        // use the keys of the output collection, which can differ from the input ones
+        mu2e::SimParticle& newsim = (*_newSimParticles)[cet::map_vector_key(safeRemapRef( i_truncatedSimPart, __LINE__).key())];//_newSimParticles->at(i_truncatedSimPart.second);//i_simParticle.second;
         // go up genealogy to get the next ancestor that is in the output
         art::Ptr<mu2e::SimParticle> i_ancestorPtr = newsim.parent();
         if (_debugLevel>0) {
@@ -559,7 +560,7 @@ void mu2e::CompressDetStepMCs::compressSimParticles(const art::Event& event) {
           if (findIter != _simPtrRemap.end()) {
             newsim.parent() = findIter->second;
             art::Ptr<mu2e::SimParticle> newChildPtr = art::Ptr<mu2e::SimParticle>(_newSimParticlesPID, newsim.id().asUint(), _newSimParticleGetter);
-            (*_newSimParticles)[i_ancestorPtr->id()].addDaughter(newChildPtr);
+            (*_newSimParticles)[cet::map_vector_key(findIter->second.key())].addDaughter(newChildPtr);
             if (_debugLevel > 0) {
               std::cout << "Because of truncation setting SimParticle (" << newsim.id() << ")'s parent to " << findIter->second << " and adding daughter " << newChildPtr << std::endl;
             }
