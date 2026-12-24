@@ -29,6 +29,7 @@
 //
 
 #include <cmath>
+#include <cstdint>
 #include <iostream>
 #include <fstream>
 #include <boost/utility.hpp>
@@ -107,6 +108,8 @@ namespace mu2e {
     // These are used by art and are required.
     fhicl::Atom<std::string> module_label{Name("module_label"), Comment("Art module label"), ""};
     fhicl::Atom<std::string> module_type{Name("module_type"), Comment("Art module type"), ""};
+    fhicl::Atom<int64_t> maxEvents{Name("maxEvents"), Comment("Maximum number of events, -1 for all"), -1};
+    fhicl::Atom<int64_t> maxSubRuns{Name("maxSubRuns"), Comment("Maximum number of subruns, -1 for all"), -1};
   };
   typedef fhicl::WrappedTable<Config> Parameters;
 
