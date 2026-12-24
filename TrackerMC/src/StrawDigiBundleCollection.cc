@@ -203,8 +203,17 @@ namespace mu2e{
 
   void StrawDigiBundleCollection::ResolveCollision(StrawDigiBundleCollection& collided, StrawDigiBundleCollection& rv){
     auto first = collided[0];
-    // update StrawDigiMC component to reflect that the MC information may be tainted or incomplete
-    auto mc = StrawDigiMC(first.GetStrawDigiMC(), first.GetStrawDigiMC().provenance());
+    // mark a simulated digi which hides an external one. An external digi stays
+    // as it is, because it has no MC information that a reader could follow
+    DigiProvenance::enum_type provenance = first.GetStrawDigiMC().provenance();
+    if (provenance == DigiProvenance::Simulation){
+      for (const auto& bundle: collided){
+        if (bundle.GetStrawDigiMC().provenance() == DigiProvenance::External){
+          provenance = DigiProvenance::Mixed;
+        }
+      }
+    }
+    auto mc = StrawDigiMC(first.GetStrawDigiMC(), provenance);
     auto updated = StrawDigiBundle(first.GetStrawDigi(), first.GetStrawDigiADCWaveform(), mc);
     rv.Append(updated);
   }
