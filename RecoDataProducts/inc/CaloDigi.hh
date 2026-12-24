@@ -10,7 +10,7 @@ namespace mu2e
   {
       public:
           CaloDigi() :
-            SiPMID_(-1), t0tick_(0), waveform_(0), peakpos_(0)
+            SiPMID_(-1), t0tick_(0), waveform_(0), peakpos_(-1)
           {}
 
           CaloDigi(int SiPMID, int t0, const std::vector<int>& waveform, size_t peakpos):
@@ -18,13 +18,14 @@ namespace mu2e
           {}
 
           CaloDigi(int SiPMID, int t0, const std::vector<int>& waveform):
-            SiPMID_(SiPMID),t0tick_(t0),waveform_(waveform), peakpos_(0)
+            SiPMID_(SiPMID),t0tick_(t0),waveform_(waveform), peakpos_(-1)
           {}
 
           int                     SiPMID()   const {return SiPMID_;}
           // start of the waveform in digitizer clock ticks (CaloConst::_digitizationPeriod, 5 ns), in the
           // digitizer (DR marker) frame; the raw hit-packet Time. CaloRecoDigiMaker converts to ns.
           int                     t0()       const {return t0tick_;}
+          // index of the peak sample in the waveform, -1 if not known
           int                     peakpos()  const {return peakpos_;}
           const std::vector<int>& waveform() const {return waveform_;}
 

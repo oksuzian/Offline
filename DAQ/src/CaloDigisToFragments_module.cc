@@ -233,6 +233,10 @@ void mu2e::CaloDigisToFragments::buildDtcEventsFromDigis(
       waveform.push_back(static_cast<uint16_t>(sample));
     }
 
+    if (!waveform.empty() && digi.peakpos() < 0) {
+      throw cet::exception("RECO") << "CaloDigi of SiPM " << offId << " has no peak position";
+    }
+
     hit.NumberOfSamples = waveform.size();
     hit.IndexOfMaxDigitizerSample =
       waveform.empty() ? 0 : std::min<size_t>(digi.peakpos(), waveform.size() - 1);
