@@ -2,10 +2,25 @@
 // A collection of routines using gmp functions and types
 // August 2024
 
+// cetlib_except
+#include "cetlib_except/exception.h"
+
+// mu2e
 #include "Offline/Blinding/inc/GMPRoutines.hh"
 
 namespace mu2e{
   namespace gmp{
+    // set x from its decimal representation; throws if that is not an integer
+    void set_from_string(mpz_t x,
+                         const std::string& digits,
+                         const std::string& name){
+        if (mpz_set_str(x, digits.c_str(), 10) != 0){
+            std::string msg = name + " is not an integer."
+                            + " in fcl, large numbers must be in quotes";
+            throw cet::exception("GMPRoutines") << msg << std::endl;
+        }
+    }
+
     // test if x is a quadratic resiue of N = p * q
     bool is_quadratic_residue(mpz_t x,
                               const mpz_t& p,

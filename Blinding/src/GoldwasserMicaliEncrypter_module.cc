@@ -66,8 +66,8 @@ namespace mu2e{
       _nonresidue(cfg().nonresidue()){
     // allocate and initialize gmp representations
     mpz_inits(_x, _N, NULL);
-    mpz_set_str(_x, _nonresidue.Buffer(), 10);
-    mpz_set_str(_N, _modulus.Buffer(), 10);
+    gmp::set_from_string(_x, _nonresidue.String(), "nonresidue");
+    gmp::set_from_string(_N, _modulus.String(), "modulus");
 
     // check the public key: N is odd, and the Jacobi symbol (x/N) is 1.
     // otherwise, the encrypted bit could be read using N alone
@@ -106,7 +106,7 @@ namespace mu2e{
     mpz_t gmp_unencrypted;
     mpz_t gmp_encrypted;
     mpz_inits(gmp_unencrypted, gmp_encrypted, NULL);
-    mpz_set_str(gmp_unencrypted, unencrypted->Buffer(), 10);
+    gmp::set_from_string(gmp_unencrypted, unencrypted->String(), "BigNumber");
 
     // apply the actual encryption scheme
     unsigned int set = 0;

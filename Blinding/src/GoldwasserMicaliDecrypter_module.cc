@@ -64,8 +64,13 @@ namespace mu2e{
       _prime_q(cfg().prime_q()){
     // allocate and initialize gmp representations
     mpz_inits(_p, _q, _N, NULL);
-    mpz_set_str(_p, _prime_p.Buffer(), 10);
-    mpz_set_str(_q, _prime_q.Buffer(), 10);
+    gmp::set_from_string(_p, _prime_p.String(), "prime_p");
+    gmp::set_from_string(_q, _prime_q.String(), "prime_q");
+    if ((mpz_cmp_ui(_p, 2) <= 0) || (mpz_probab_prime_p(_p, 25) == 0) ||
+        (mpz_cmp_ui(_q, 2) <= 0) || (mpz_probab_prime_p(_q, 25) == 0)){
+      std::string msg = "prime_p and prime_q must be odd primes";
+      throw cet::exception("GoldwasserMicaliDecrypter") << msg << std::endl;
+    }
     mpz_mul(_N, _p, _q);
 
     // framework hooks
@@ -86,7 +91,7 @@ namespace mu2e{
     mpz_t gmp_decrypted;
     mpz_t gmp_encrypted;
     mpz_inits(gmp_decrypted, gmp_encrypted, NULL);
-    mpz_set_str(gmp_encrypted, encrypted->Buffer(), 10);
+    gmp::set_from_string(gmp_encrypted, encrypted->String(), "BigNumber");
 
     // apply the actual decryption scheme
     unsigned int set = gmp::gm_decrypt(gmp_encrypted, _p, _q, _N);

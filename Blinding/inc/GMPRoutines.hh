@@ -23,10 +23,20 @@
 #ifndef GMPRoutines_hh
 #define GMPRoutines_hh
 
+// stl
+#include <string>
+
+// gmp
 #include <gmp.h>
 
 namespace mu2e{
   namespace gmp{
+    // set x from its decimal representation; throws if that is not an integer.
+    // the message has the name but not the digits, which may be secret
+    void set_from_string(mpz_t x,
+                         const std::string& digits,
+                         const std::string& name);
+
     // test if x is a quadratic resiue of N = p * q
     bool is_quadratic_residue(mpz_t x,
                               const mpz_t& p,
