@@ -37,6 +37,18 @@
 
 namespace mu2e {
 
+  // Seeds in decreasing order of energy, the pointer is the tie-break
+  struct CaloSeedOrder
+  {
+      bool operator()(const CaloHit* a, const CaloHit* b) const
+      {
+          if (a->energyDep() != b->energyDep()) return a->energyDep() > b->energyDep();
+          return a < b;
+      }
+  };
+  using CaloSeedList = std::set<const CaloHit*, CaloSeedOrder>;
+
+
   class CaloProtoClusterMaker : public art::EDProducer
   {
      public:
@@ -84,7 +96,7 @@ namespace mu2e {
         void makeProtoClusters (CaloProtoClusterCollection&,CaloProtoClusterCollection&, const art::Handle<CaloHitCollection>&);
         void filterByTime      (CaloCrystalList&, const std::vector<double>&);
         void fillCluster       (CaloProtoClusterCollection&, const CaloCrystalList&,const art::Handle<CaloHitCollection>&);
-        void dump              (const std::string&, const std::vector<CaloCrystalList>&, std::set<const CaloHit*>);
+        void dump              (const std::string&, const std::vector<CaloCrystalList>&, const CaloSeedList&);
   };
 
 
@@ -113,7 +125,7 @@ namespace mu2e {
 
       //declare and fill the hash map crystal_id -> list of CaloHits
       std::vector<CaloCrystalList> mainClusterList, splitClusterList, caloIdHitMap(cal.nCrystals());
-      std::set<const CaloHit*> seedList;
+      CaloSeedList             seedList;
       std::vector<double>      clusterTime;
 
       //fill data structures
@@ -245,7 +257,7 @@ namespace mu2e {
 
   //----------------------------------------------------------------------------------------------------------
   void CaloProtoClusterMaker::dump(const std::string& title, const std::vector<CaloCrystalList>& caloIdHitMap,
-                                            std::set<const CaloHit*> seedList)
+                                            const CaloSeedList& seedList)
   {
       std::cout<<title<<std::endl;
       std::cout<<"Cache content"<<std::endl;
