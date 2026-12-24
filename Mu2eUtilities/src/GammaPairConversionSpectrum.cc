@@ -171,7 +171,7 @@ namespace mu2e {
     double u(0.), theta(0.), cost(0.), sint(0.);
     if(_correlateAngleOverKE) {
       u = GammaPairConversionSpectrum::sampleThetaU(electron_ke);
-      theta = u*_me/electron_ke;
+      theta = u*_me/(electron_ke + _me); // over the total energy, as in G4BetheHeitlerModel
       cost = cos(theta);
     } else
       cost = GammaPairConversionSpectrum::sampleCosTheta(electron_ke);
@@ -181,7 +181,7 @@ namespace mu2e {
     electron_dir.rotateUz(photon_dir);
 
     if(_correlateAngleOverKE) {
-      theta = u*_me/positron_ke;
+      theta = u*_me/(positron_ke + _me);
       cost = cos(theta);
     } else
       cost = GammaPairConversionSpectrum::sampleCosTheta(positron_ke);
@@ -205,7 +205,7 @@ namespace mu2e {
       rndnum1 = _rndFlat->fire();
       u = (border > rndnum1) ? uu*a1 : uu*a2;
     } while(u > uMax);
-    //in GEANT 4.10.p03b used cos(u*me/ke) ~ 1 - (u*me/ke)^2 / 2 = 1 - 2*u^2/ (2 ke/me)^2 ~ 1 - 2*u^2/(2*(1+ke/me))^2
+    //in GEANT 4.10.p03b used cos(u*me/(ke+me)) ~ 1 - (u*me/(ke+me))^2 / 2 = 1 - 2*u^2/(2*(1+ke/me))^2
     return 1. - u_const*u*u/uMax/uMax;
   }
 
