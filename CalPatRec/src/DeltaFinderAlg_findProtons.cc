@@ -130,12 +130,15 @@ namespace mu2e {
         int noverlap = 0;
 
         for (int is=os1; is<=os2; is++) {
+//-----------------------------------------------------------------------------
+// the counters of all stations are used below, including those skipped here
+//-----------------------------------------------------------------------------
+          for (int face=0; face<kNFaces; face++) novr[is][face] = 0;
           int nh1 = p1->nHitsStation(is);
           if (nh1 == 0)                                               continue;
           int nh2 = p2->nHitsStation(is);
           if (nh2 == 0)                                               continue;
           for (int face=0; face<kNFaces; face++) {
-            novr[is][face] = 0;
             int nhf1 = p1->nHits(is,face);
             int nhf2 = p2->nHits(is,face);
             if ((nhf1 == 0) or (nhf2 == 0))                           continue;
