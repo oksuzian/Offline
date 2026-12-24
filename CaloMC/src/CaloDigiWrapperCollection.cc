@@ -2,6 +2,11 @@
 // Container for CaloDigiWrappers, with functionality to resolve overlapping digitization windows
 // September 2025
 
+// stl
+#include <cmath>
+#include <numeric>
+
+// mu2e
 #include "Offline/CaloMC/inc/CaloDigiWrapperCollection.hh"
 
 namespace mu2e{
@@ -173,13 +178,21 @@ namespace mu2e{
     }
     std::vector<sample_t> samples(length, 0);
 
-    // sum each individual waveform into the total
+    // sum each individual waveform into the total. every waveform contains its
+    // own pedestal, estimated here from its first samples as in the hit
+    // reconstruction; where waveforms overlap, only one pedestal is kept
+    const size_t n_pedestal = 4;
+    std::vector<bool> filled(length, false);
     for (const auto& wrapper: collided){
       const auto& digi = wrapper.Digi();
       const auto& waveform = digi.waveform();
       const size_t shift = digi.t0() - first.t0();
+      const size_t n = std::min(n_pedestal, waveform.size());
+      const double sum = std::accumulate(waveform.begin(), waveform.begin() + n, 0.0);
+      const sample_t pedestal = (n > 0) ? std::lround(sum / n) : 0;
       for (size_t i = 0 ; i < waveform.size() ; i++){
-        samples[i + shift] += waveform[i];
+        samples[i + shift] += filled[i + shift] ? waveform[i] - pedestal : waveform[i];
+        filled[i + shift] = true;
       }
     }
 
