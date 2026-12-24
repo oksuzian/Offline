@@ -1,4 +1,6 @@
 #include "Offline/GeneralUtilities/inc/TimeUtility.hh"
+#include <algorithm>
+#include <cctype>
 #include <iomanip>
 
 using namespace mu2e;
@@ -27,17 +29,31 @@ int TimeUtility::parseTimeTZ(std::string const& stime, std::time_t& ttime) {
 
   // skip ns if present
   size_t ipt = 19;
-  if (stime[19] == '.') {
+  if (stime.size() > ipt && stime[ipt] == '.') {
     // advance past ns
-    while (stime[ipt] != '-' && stime[ipt] != '+' && ipt < stime.size())
+    ipt++;
+    while (ipt < stime.size() && std::isdigit(stime[ipt]))
       ipt++;
   }
 
-  // sign and hour digits of time zone offset
-  int tzi = 0;
-  if (stime.size() >= ipt + 3) {
-    std::string tz = stime.substr(ipt, 3);
-    tzi = std::stoi(tz);
+  // time zone offset, in seconds: Z, or sign and hh, hhmm or hh:mm
+  std::string tz;
+  if (stime.size() > ipt)
+    tz = stime.substr(ipt);
+  tz.erase(std::remove(tz.begin(), tz.end(), ' '), tz.end());
+  int tzs = 0;
+  if (!tz.empty() && tz != "Z") {
+    if (tz.size() == 6 && tz[3] == ':')
+      tz.erase(3, 1);
+    if ((tz[0] != '-' && tz[0] != '+') || (tz.size() != 3 && tz.size() != 5) ||
+        !std::all_of(tz.begin() + 1, tz.end(), [](unsigned char c) { return std::isdigit(c); })) {
+      return 1;
+    }
+    tzs = std::stoi(tz.substr(1, 2)) * 3600;
+    if (tz.size() == 5)
+      tzs += std::stoi(tz.substr(3, 2)) * 60;
+    if (tz[0] == '-')
+      tzs = -tzs;
   }
 
   std::tm tt{}; // must initialize to zero
@@ -51,7 +67,7 @@ int TimeUtility::parseTimeTZ(std::string const& stime, std::time_t& ttime) {
   tt.tm_gmtoff = 0;
   // here is the main point - interpret date-time as UTC,
   // convert to epoch time, then correct for explicit tz offset
-  ttime = timegm(&tt) - tzi * 3600;
+  ttime = timegm(&tt) - tzs;
 
   return 0;
 }

@@ -20,6 +20,9 @@ public:
   //  2018-10-12 08:58:26.792518-05:00
   // and the above with an alternative timezone format
   //  2018-10-12T08:58:26.792518-0500
+  //  2018-10-12T08:58:26.792518-05
+  // The offset can also be Z (UTC), and there can be a space before it.
+  // Any other text after the time is a parse error.
   // will return time in ttime, return non-zero if parse error
   static int parseTimeTZ(std::string const& stime, std::time_t& ttime);
   //  2018-10-12 08:58:26.792518-05:00 to 2018-10-12T08:58:26-05:00
