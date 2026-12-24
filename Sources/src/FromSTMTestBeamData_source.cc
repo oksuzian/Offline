@@ -81,6 +81,9 @@ namespace mu2e {
         art::SubRunPrincipal*& outSR,
         art::EventPrincipal*&  outE);
 
+    // Read a part of the current trigger, throw if the file ends before it is complete
+    void readOrThrow(void* buffer, std::size_t nBytes, uint32_t triggerNumber);
+
     public:
     STMTestBeamDataDetail(const Parameters &conf,
         art::ProductRegistryHelper &,
@@ -139,6 +142,13 @@ namespace mu2e {
   }
 
   //----------------------------------------------------------------
+  void STMTestBeamDataDetail::readOrThrow(void* buffer, std::size_t nBytes, uint32_t triggerNumber) {
+    if (!currentFile_->read(reinterpret_cast<char *>(buffer), nBytes)) {
+      throw cet::exception("FromSTMTestBeamData") << "File " << currentFileName_ << " ends before trigger #" << triggerNumber << " is complete" << std::endl;
+    }
+  }
+
+  //----------------------------------------------------------------
   bool STMTestBeamDataDetail::readNext(art::RunPrincipal* const& inR,
       art::SubRunPrincipal* const& inSR,
       art::RunPrincipal*& outR,
@@ -170,7 +180,7 @@ namespace mu2e {
       // binary file version 2 now contains the unix time stamp
       if (binaryFileVersion_ == 2) {
         uint16_t unixtime[4];
-        currentFile_->read(reinterpret_cast<char *>(&unixtime[0]), sizeof(unixtime));
+        readOrThrow(&unixtime[0], sizeof(unixtime), trigger_header.getTriggerNumber());
         uint64_t time = (uint64_t(unixtime[3]) << 48) | (uint64_t(unixtime[2]) << 32) | (uint64_t(unixtime[1]) << 16) | (uint64_t(unixtime[0]));
         if (verbosityLevel_ > 0) {
           using time_point = std::chrono::system_clock::time_point;
@@ -189,37 +199,30 @@ namespace mu2e {
       for (int i_slice = 0; i_slice < n_slices; ++i_slice) {
         STMTestBeam::SliceHeader slice_header[1];
         // Read the slice header
-        if(currentFile_->read(reinterpret_cast<char *>(&slice_header[0]), sizeof(STMTestBeam::SliceHeader))) {
-          if(verbosityLevel_ > 0) {
-            std::cout << slice_header[0] << std::endl;
-          }
-
-          // Get the number of ADC samples in this slice
-          unsigned long int n_adc_samples = slice_header[0].getNADC();
-
-          // Read the ADC samples into a vector for later
-          std::vector<int16_t> adcs;
-          adcs.reserve(n_adc_samples);
-          int16_t adc[1];
-          for (unsigned long int i_adc_sample = 0; i_adc_sample < n_adc_samples; ++i_adc_sample) {
-            currentFile_->read(reinterpret_cast<char *>(&adc[0]), sizeof(int16_t));
-            adcs.push_back(adc[0]);
-          }
-
-          // Create the STMWaveformDigi and put it in the event
-          STMWaveformDigi stm_waveform(trigger_header.getTriggerOffset(), adcs);
-          if (channel_ == STMChannel::HPGe) {
-            outputHPGeWaveformDigis->push_back(stm_waveform);
-          }
-          else if (channel_ == STMChannel::LaBr) {
-            outputLaBrWaveformDigis->push_back(stm_waveform);
-          }
-          else {
-            throw cet::exception("FromSTMTestBeamData") << "Trying to create a waveform with an invalid STMChannel (" << channel_ << ")" << std::endl;
-          }
+        readOrThrow(&slice_header[0], sizeof(STMTestBeam::SliceHeader), trigger_header.getTriggerNumber());
+        if(verbosityLevel_ > 0) {
+          std::cout << slice_header[0] << std::endl;
         }
-        else { return false; }
+
+        // Read the ADC samples in this slice
+        std::vector<int16_t> adcs(slice_header[0].getNADC());
+        readOrThrow(adcs.data(), adcs.size()*sizeof(int16_t), trigger_header.getTriggerNumber());
+
+        // Create the STMWaveformDigi and put it in the event
+        STMWaveformDigi stm_waveform(trigger_header.getTriggerOffset(), adcs);
+        if (channel_ == STMChannel::HPGe) {
+          outputHPGeWaveformDigis->push_back(stm_waveform);
+        }
+        else if (channel_ == STMChannel::LaBr) {
+          outputLaBrWaveformDigis->push_back(stm_waveform);
+        }
+        else {
+          throw cet::exception("FromSTMTestBeamData") << "Trying to create a waveform with an invalid STMChannel (" << channel_ << ")" << std::endl;
+        }
       }
+    }
+    else if (currentFile_->gcount() > 0) {
+      throw cet::exception("FromSTMTestBeamData") << "File " << currentFileName_ << " ends inside a trigger header" << std::endl;
     }
     else { return false; }
 
