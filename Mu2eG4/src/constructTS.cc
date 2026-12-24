@@ -158,12 +158,8 @@ namespace mu2e {
                   tss.centerInParent,
                   parent.logical,
                   0,
-                  true,
                   G4Color::Blue(),
-                  true,
-                  true,
-                  true,
-                  false
+                  "TSCryo"
                   );
     // Build TS1
     strsec = ts->getTSVacuum<StraightSection>(TransportSolenoid::TSRegion::TS1);
@@ -232,13 +228,9 @@ namespace mu2e {
                   strsec->getGlobal()-_hallOriginInMu2e,
                   parent.logical,
                   0,
-                  true,
                   //G4Colour(0xFF/double(0xFF), 0x99/double(0xFF), 0),
                   G4Color::Blue(),
-                  true,
-                  true,
-                  true,
-                  false
+                  "TSCryo"
                   );
 
     // Build downstream partial end wall of TS1
@@ -269,12 +261,8 @@ namespace mu2e {
                   pos2-_hallOriginInMu2e,
                   parent.logical,
                   0,
-                  true,
                   G4Color::Blue(),
-                  true,
-                  true,
-                  true,
-                  false
+                  "TSCryo"
                   );
 
     // Put in the insulating vacuum, which will serve as the mother volume
@@ -383,12 +371,8 @@ namespace mu2e {
                   torsec->getGlobal()-_hallOriginInMu2e,
                   parent.logical,
                   0,
-                  true,
                   G4Color::Blue(),
-                  true,
-                  true,
-                  true,
-                  false
+                  "TSCryo"
                   );
     // This is for debugging: create the beamPass volume to see it even if it creates interferences with other mother volumes
     if( createBeamPipe(config) ){
@@ -911,12 +895,8 @@ namespace mu2e {
                       tss.centerInParent,
                       motherVol.logical,
                       0,
-                      true,
                       G4Color::Blue(),
-                      true,
-                      true,
-                      true,
-                      false
+                      "TSCryo"
                       );
       }
       else{
@@ -1130,12 +1110,8 @@ namespace mu2e {
                       V,
                       useAsParent.logical,
                       0,
-                      true,
                       G4Color::Blue(),
-                      true,
-                      true,
-                      true,
-                      false
+                      "TSCA"
                       );
 
       } else if ( its==tsCAReg_enum::TS3u
@@ -2738,12 +2714,8 @@ namespace mu2e {
                         tss1.centerInParent,
                         useAsParent.logical,
                         0,
-                        true,
                         G4Color::Blue(),
-                        true,
-                        true,
-                        true,
-                        false
+                        "TSCryo"
                         );
           //
           std::string tssName2  = "TS"+region+"ThermalShieldEndPlateMLI2";
@@ -2768,12 +2740,8 @@ namespace mu2e {
                         tss2.centerInParent,
                         useAsParent.logical,
                         0,
-                        true,
                         G4Color::Blue(),
-                        true,
-                        true,
-                        true,
-                        false
+                        "TSCryo"
                         );
           //
           std::string tssNameMid  = "TS"+region+"ThermalShieldEndPlateMid";
@@ -2799,12 +2767,8 @@ namespace mu2e {
                         tssMid.centerInParent,
                         useAsParent.logical,
                         0,
-                        true,
                         G4Color::Red(),
-                        true,
-                        true,
-                        true,
-                        false
+                        "TSCryo"
                         );
 
         } else {
@@ -3003,12 +2967,8 @@ namespace mu2e {
                       tss.centerInParent,
                       useAsParent.logical,
                       0,
-                      true,
                       G4Color::Blue(),
-                      true,
-                      true,
-                      true,
-                      false
+                      "TSCryo"
                       );
       } else {
         nestTubs( name+names[index],
@@ -3100,12 +3060,8 @@ namespace mu2e {
                       tss.centerInParent,
                       useAsParent.logical,
                       0,
-                      true,
                       G4Color::Blue(),
-                      true,
-                      true,
-                      true,
-                      false
+                      "TSCryo"
                       );
       }
       else{
