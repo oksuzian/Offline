@@ -12,6 +12,9 @@
 
 namespace mu2e {
 
+  // slope of the primary energy spectrum that is assumed for the livetime
+  constexpr float cosmicPrimaryEnergySlope = -2.7;
+
   struct CosmicLivetime{
 
   public:
@@ -26,7 +29,7 @@ namespace mu2e {
       _lowE(lowE),
       _highE(highE),
       _fluxConstant(fluxConstant) {
-        const float eslope = -2.7;
+        const float eslope = cosmicPrimaryEnergySlope;
 
         const float EiToOneMinusGamma = pow(_lowE, 1 + eslope);
         const float EfToOneMinusGamma = pow(_highE, 1 + eslope);

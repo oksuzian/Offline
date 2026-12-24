@@ -6,6 +6,7 @@
 ////////////////////////////////////////////////////////////////////////
 
 #include "Offline/Sources/inc/CosmicCORSIKA.hh"
+#include "Offline/MCDataProducts/inc/CosmicLivetime.hh"
 
 using CLHEP::Hep3Vector;
 using CLHEP::HepLorentzVector;
@@ -85,6 +86,12 @@ namespace mu2e {
 
       if(!strncmp(_buf.ch+4*iword, "RUNH", 4)) {
         runNumber = lrint(_buf.fl[1+iword]);
+        const float slope = _buf.fl[15+iword];
+        if(std::abs(slope - cosmicPrimaryEnergySlope) > 1.e-4) {
+          throw std::runtime_error("Error: the energy spectrum slope " + std::to_string(slope) +
+                                   " of the input file differs from " + std::to_string(cosmicPrimaryEnergySlope) +
+                                   ", which is used for the livetime");
+        }
         lowE = float(_buf.fl[16+iword]);
         highE = float(_buf.fl[17+iword]);
       }
