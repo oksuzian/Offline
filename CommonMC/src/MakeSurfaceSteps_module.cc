@@ -16,7 +16,7 @@
 #include "Offline/MCDataProducts/inc/StepPointMC.hh"
 #include "Offline/GeometryService/inc/DetectorSystem.hh"
 #include "Offline/GeometryService/inc/GeomHandle.hh"
-#include "Offline/GeometryService/inc/GeomHandle.hh"
+#include "Offline/StoppingTargetGeom/inc/StoppingTarget.hh"
 
 namespace mu2e {
 
@@ -36,6 +36,7 @@ namespace mu2e {
       explicit MakeSurfaceSteps(const Parameters& conf);
     private:
       void produce(art::Event& e) override;
+      bool inFoil(StoppingTarget const& target, StepPointMC const& spmc) const; // false for steps in the support wires
       int debug_;
       double maxdgap_;
       double maxtgap_;
@@ -72,8 +73,18 @@ namespace mu2e {
       vdmap_[VirtualDetectorId(VirtualDetectorId::EMC_Disk_1_EdgeOut)] = SurfaceId("EMC_Disk_1_Outer");
     }
 
+  bool MakeSurfaceSteps::inFoil(StoppingTarget const& target, StepPointMC const& spmc) const {
+    // foils and wires both number their volumes from 0, and are in the same collection
+    if((int)spmc.volumeId() >= target.nFoils())return false;
+    static const double tol(0.001); // mm, for steps on the surface
+    auto const& foil = target.foil(spmc.volumeId());
+    auto pos = spmc.position() - foil.centerInMu2e();
+    return pos.perp() < foil.rOut() + tol && fabs(pos.z()) < foil.halfThickness() + tol;
+  }
+
   void MakeSurfaceSteps::produce(art::Event& event) {
     GeomHandle<DetectorSystem> det;
+    GeomHandle<StoppingTarget> target;
     // create output
     std::unique_ptr<SurfaceStepCollection> ssc(new SurfaceStepCollection);
     // start with virtual detectors; these are copied directly
@@ -167,8 +178,7 @@ namespace mu2e {
         if(ststep.surfaceId() != SurfaceIdDetail::unknown && ststep.simParticle().isNonnull())ssc->push_back(ststep);
         // start a new SurfaceStep for this step
         // hack around the problem that the ST wires are mixed in with the ST foils
-        SurfaceId stid(SurfaceIdDetail::ST_Foils,spmc.volumeId());
-        if(spmcpos.Rho() > 75.001)stid = SurfaceId(SurfaceIdDetail::ST_Wires,spmc.volumeId());
+        SurfaceId stid(inFoil(*target,spmc) ? SurfaceIdDetail::ST_Foils : SurfaceIdDetail::ST_Wires,spmc.volumeId());
         ststep = SurfaceStep(stid,spmc,det);
         if(debug_ > 1)std::cout <<"New step" << std::endl;
       }
