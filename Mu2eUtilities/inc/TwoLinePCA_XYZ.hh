@@ -43,6 +43,8 @@ namespace mu2e {
     // Accessors for the 3d and 2d DCA.
     double dca()   const { return _dca; }
     double dca2d() const { return _dca2d; }
+    // On which side of each other the lines pass: the sign of -(t1 x t2).(p1-p2), 0 if close to parallel.
+    // With a track and a wire this is the usual sign of the drift distance; it does not depend on which is first.
     int LRambig()   const { return _LRambig; }
     // Accessors for the endpoints on the line-segment of closest approach.
     XYZVectorF const& point1() const { return _pca1; }
