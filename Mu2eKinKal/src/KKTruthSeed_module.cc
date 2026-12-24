@@ -23,6 +23,7 @@
 // conditions / geometry
 #include "Offline/GlobalConstantsService/inc/GlobalConstantsHandle.hh"
 #include "Offline/GlobalConstantsService/inc/ParticleDataList.hh"
+#include "Offline/GlobalConstantsService/inc/PhysicsParams.hh"
 #include "Offline/BFieldGeom/inc/BFieldManager.hh"
 #include "Offline/GeometryService/inc/GeomHandle.hh"
 #include "Offline/GeometryService/inc/DetectorSystem.hh"
@@ -248,6 +249,9 @@ namespace mu2e {
       tlast = std::max(tlast,static_cast<double>(tsh.particleToca()));
     }
 
+    // true times aren't folded into the microbunch, but on-spill reco times are
+    double const mbtime = GlobalConstantsHandle<PhysicsParams>()->getNominalDRPeriod();
+
     // Rebuild the truth seed with the SAME piece structure as the fit: one truth piece per fit piece,
     // anchored at the true muon state at that piece's location. The fit below has no material and no field domains,
     // so it averages the parameters of these pieces: the result is a single trajectory, the mean true state in the tracker.
@@ -261,6 +265,7 @@ namespace mu2e {
       auto const htime = 0.5*(tbegin + tend);
       VEC3 tpos, tmom; double ttime = 0.0;
       if(!trueStateAt(mctrajs, tsim._spkey, det, fpiece.position3(htime), mass, tcharge, tpos, tmom, ttime)) continue;
+      ttime += mbtime*std::rint((htime - ttime)/mbtime);
       // the KTRAJ nominal BField: that of the first used fit piece for all pieces of a helix, as parameters given in
       // different fields can't be averaged
       VEC3 const bnom = truthHitTimes.empty() ? fpiece.bnom() : truthpt.front().bnom();
