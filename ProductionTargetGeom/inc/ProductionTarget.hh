@@ -373,8 +373,8 @@ namespace mu2e {
       //    std::unique_ptr<Polycone> _pHubsRgtParams;
       //    std::unique_ptr<Polycone> _pHubsLftParams;
       // Fixme: replace with unique_ptr.
-      Polycone * _pHubsRgtParams;
-      Polycone * _pHubsLftParams;
+      Polycone * _pHubsRgtParams = nullptr;
+      Polycone * _pHubsLftParams = nullptr;
       std::map<double,CLHEP::Hep3Vector> _anchoringPntsRgt;
       std::map<double,CLHEP::Hep3Vector> _anchoringPntsLft;
 
