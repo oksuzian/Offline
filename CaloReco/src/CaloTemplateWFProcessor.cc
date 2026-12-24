@@ -222,16 +222,17 @@ namespace mu2e {
 
         if (ywork[peakIdx] > minAmp)
         {
+            const unsigned i0 = peakIdx > windowPeak_ ? peakIdx - windowPeak_ : 0;
             double tl(xvec[peakIdx]),th(parInit.back()),dt(0.2*(xvec[1]-xvec[0]));
             while (th - tl > dt)
             {
-               if (fmutil_.sumSquare(xvec,ywork, tl, peakIdx-windowPeak_,peakIdx) >
-                   fmutil_.sumSquare(xvec,ywork,th,peakIdx-windowPeak_,peakIdx)) tl = 0.5*(tl+th);
+               if (fmutil_.sumSquare(xvec,ywork, tl, i0,peakIdx) >
+                   fmutil_.sumSquare(xvec,ywork,th,i0,peakIdx)) tl = 0.5*(tl+th);
                else                                                              th = 0.5*(tl+th);
             }
 
             double peakTime  = tl;
-            double Amplitude = fmutil_.peakNorm(xvec,yvec, peakTime, peakIdx-windowPeak_,peakIdx);
+            double Amplitude = fmutil_.peakNorm(xvec,yvec, peakTime, i0,peakIdx);
 
             if (Amplitude > minAmp)
             {
