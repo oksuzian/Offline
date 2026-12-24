@@ -184,8 +184,9 @@ namespace mu2e {
         // Determine the number of ADC values in each STMWaveformDigi. Increase the number by one due to truncation. At 320MHz, this will be 543 ADC values per microbunch
         double _nADCs = (micropulseTime/tADC) + 1;
         nADCs = (int) _nADCs;
-        _charge.insert(_charge.begin(), nADCs * microspillBufferLengthCount, 0.);
-        _chargeCollected.insert(_chargeCollected.begin(), nADCs * microspillBufferLengthCount, 0.);
+        // One microspill more than the buffer length, so that the charge of a step at the end of the buffer can finish drifting. The longest drift takes about 0.6 us
+        _charge.insert(_charge.begin(), nADCs * (microspillBufferLengthCount + 1), 0.);
+        _chargeCollected.insert(_chargeCollected.begin(), nADCs * (microspillBufferLengthCount + 1), 0.);
         _chargeCarryOver.insert(_chargeCarryOver.begin(), nADCs * (microspillBufferLengthCount - 1), 0.);
         _chargeDecayed.insert(_chargeDecayed.begin(), nADCs, 0.);
         _adcs.insert(_adcs.begin(), nADCs, 0);
@@ -334,7 +335,7 @@ namespace mu2e {
     if (hitPosition.x() > -3904)
       return;
     // If the time is outside the buffer time, skip it
-    if (step.time() > (microspillBufferLengthCount * micropulseTime))
+    if (step.time() + timeOffset > (microspillBufferLengthCount * micropulseTime))
       return;
 
     // Tranform the co-ordinate system to be a cylinder in the +z direction
