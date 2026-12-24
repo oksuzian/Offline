@@ -3,6 +3,7 @@
 #ifndef Sources_inc_CosmicCORSIKA_hh
 #define Sources_inc_CosmicCORSIKA_hh
 
+#include <set>
 #include <vector>
 
 #include "Offline/GlobalConstantsService/inc/GlobalConstantsHandle.hh"
@@ -214,6 +215,9 @@ namespace mu2e {
           {2814, 1000140280}, // Silicon
           {9900, 22}          // Cherenkov gamma
       };
+
+      // Entries with additional information on a muon that has its own entry (CORSIKA options MUADDI and EHISTORY)
+      const std::set<unsigned int> extraInfoIds = {75, 76, 85, 86, 95, 96};
 
       virtual bool generate(GenParticleCollection &, unsigned long long &);
       void openFile(ifstream *f, unsigned &run, float &lowE, float &highE);

@@ -224,10 +224,13 @@ namespace mu2e {
               throw std::runtime_error("Error: event number mismatch in end of event record\n");
             }
           }
+          else if(!strncmp(_buf.ch+4*iword, "LONG", 4)) {
+            // Longitudinal shower profile, no particles
+          }
           else {
             for (unsigned i_part = 0; i_part < block_words; i_part+=7) {
               unsigned id = _buf.fl[iword + i_part] / 1000;
-              if (id == 0)
+              if (id == 0 || extraInfoIds.count(id))
                 continue;
               if (i_part + 7 > block_words) {
                 throw std::runtime_error("Error: particle data run past the end of the block");
