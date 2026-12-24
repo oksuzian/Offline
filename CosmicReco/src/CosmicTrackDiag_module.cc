@@ -804,7 +804,9 @@ namespace mu2e
         _hitllike += pow(_hittresid,2)/pow(_hittresidrms,2);
 
         _hitdresid = gdf.DOCAresidual(sh,tseed);
-        _hitdresiderr = gdf.DOCAresidualError(sh,tseed);
+        // the drift fit without time (UseTime false) stores no covariance: leave the error unset
+        if (tseed._track.MinuitParams.cov.size() == 15)
+          _hitdresiderr = gdf.DOCAresidualError(sh,tseed);
 
         if (_printlevel > 1){
           if (_hitused){
