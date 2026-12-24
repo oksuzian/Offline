@@ -353,16 +353,14 @@ namespace mu2e {
 
    // create output: separate by helicity
     std::map<Helicity,unique_ptr<HelixSeedCollection>> helcols;
-    int counter(0);
+    _data.nseeds[0] = 0; // both counters are used in either output mode
+    _data.nseeds[1] = 0;
     if (!_doSingleOutput)  {
       for( auto const& hel : _hels) {
         helcols[hel] = std::unique_ptr<HelixSeedCollection>(new HelixSeedCollection());
-        _data.nseeds [counter] = 0;
-        ++counter;
       }
     }else {
       helcols[0] = std::unique_ptr<HelixSeedCollection>(new HelixSeedCollection());
-      _data.nseeds [counter] = 0;
     }
 
     _data.event       = &event;
