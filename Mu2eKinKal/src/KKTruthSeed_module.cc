@@ -195,6 +195,17 @@ namespace mu2e {
     return found;
   }
 
+  // Bring a piece to the same turn of the helix as the reference: parameters given at different turns can't be averaged
+  template <class KTRAJ> void syncTurn(KTRAJ& piece, KTRAJ const& ref) {
+    piece.syncPhi0(ref);
+    if constexpr(std::is_same_v<KTRAJ,KinKal::CentralHelix>){
+      double period = 2.0*M_PI/std::fabs(piece.Omega());
+      double dt = period*std::rint((ref.t0() - piece.t0())/period);
+      piece.params().parameters()[KTRAJ::t0_] += dt;
+      piece.params().parameters()[KTRAJ::z0_] += dt*piece.speed()*piece.sinDip();
+    }
+  }
+
   template <class KTRAJ>
   std::optional<KalSeed> KKTruthSeed::createTruthSeed(KinKal::ParticleTrajectory<KTRAJ> const& recotraj,
       KalSeed const& recoseed, KalSeedMC const& mcseed, KKFit<KTRAJ>& kkfit, MCTrajectoryCollection const& mctrajs,
@@ -231,23 +242,25 @@ namespace mu2e {
       auto const htime = fpiece.range().mid();
       VEC3 tpos, tmom; double ttime = 0.0;
       if(!trueStateAt(mctrajs, tsim._spkey, det, fpiece.position3(htime), mass, tpos, tmom, ttime)) continue;
+      // the KTRAJ nominal BField: that of the first used fit piece for all pieces of a helix, as parameters given in
+      // different fields can't be averaged
+      VEC3 const bnom = truthHitTimes.empty() ? fpiece.bnom() : truthpt.front().bnom();
       // a helix needs a usable local field: outside the map, or where the helix can't represent the true state there
       // (null field, circle centered on the axis), the constructor would refuse it
       if constexpr(!isLine){
         VEC4 tpos4(tpos.X(),tpos.Y(),tpos.Z(),ttime);
         MOM4 tmom4(tmom.X(),tmom.Y(),tmom.Z(),mass);
         if(!kkbf_->usable(tpos) ||
-            !KTRAJ::constructible(KinKal::ParticleState(tpos4,tmom4,tcharge),VEC3(0.0,0.0,kkbf_->fieldVect(tpos).Z()))) continue;
+            !KTRAJ::constructible(KinKal::ParticleState(tpos4,tmom4,tcharge),bnom)) continue;
       }
-      // the KTRAJ nominal BField: the local field for a helix; a fixed non-zero z for a field-free line
-      // (KinematicLine requires a non-zero bnom for interface consistency).
+      // a field-free line has a fixed non-zero z instead (KinematicLine requires a non-zero bnom for interface consistency).
       KTRAJ tpiece = [&]{
         if constexpr (isLine){
           return KTRAJ(VEC4(tpos.X(),tpos.Y(),tpos.Z(),ttime), MOM4(tmom.X(),tmom.Y(),tmom.Z(),mass),
                        tcharge, VEC3(0.0,0.0,0.001), fpiece.range());
         } else {
           return KTRAJ(VEC4(tpos.X(),tpos.Y(),tpos.Z(),ttime), MOM4(tmom.X(),tmom.Y(),tmom.Z(),mass),
-                       tcharge, kkbf_->fieldVect(tpos).Z(), fpiece.range());
+                       tcharge, bnom, fpiece.range());
         }
       }();
       tpiece.params() = KinKal::Parameters(tpiece.params().parameters(), seedcov_);
@@ -258,6 +271,7 @@ namespace mu2e {
         if(debug_ > 0) std::cout << "KKTruthSeed: non-finite truth piece at t " << htime << "; skipping" << std::endl;
         continue;
       }
+      if(!truthHitTimes.empty()) syncTurn(tpiece,truthpt.front());
       truthpt.append(tpiece);
       truthHitTimes.emplace_back(htime);
     }
