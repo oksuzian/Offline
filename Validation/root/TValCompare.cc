@@ -12,6 +12,8 @@
 
 //_____________________________________________________________________________
 void TValCompare::Delete(Option_t* Opt) {
+  fList.Delete();
+  fDirs.Clear();  // the directories belong to the files
   if (fFile1) {
     if (fFile1->IsOpen()) fFile1->Close();
     delete fFile1;
@@ -23,8 +25,6 @@ void TValCompare::Delete(Option_t* Opt) {
     fFile2 = nullptr;
   }
   // fPar.Clear();
-  fList.Delete();
-  fDirs.Delete();
 }
 
 //_____________________________________________________________________________
@@ -126,6 +126,11 @@ Int_t TValCompare::OneFile(Option_t* Opt) {
           hh->ClassName() == TString("TH2F") ||
           hh->ClassName() == TString("TH2D")) {
         // have to pack path and name together
+        // fList owns its objects, so take the histogram from the file
+        if (hh->InheritsFrom("TH1"))
+          ((TH1*)hh)->SetDirectory(nullptr);
+        else
+          ((TEfficiency*)hh)->SetDirectory(nullptr);
         combo = path + "/" + TString(hh->GetName());
         ((TNamed*)hh)->SetName(combo);
         fList.Add(hh);
