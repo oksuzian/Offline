@@ -18,7 +18,7 @@ Lumi : {
             module_type         : RecoNPOTFilter
             recoNPOTTag         : "RecoNPOTMaker"
             minWeight           : 0.01
-            fileName            : "npot_1b.root"
+            fileName            : @nil // ROOT file with the assumed N(POT) distribution, a histogram named POT
             debugLevel          : 0
         }
     }
