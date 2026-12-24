@@ -21,7 +21,7 @@ physics :
 {
   producers:
   {
-    @table::CommonMC.producers
+    @table::CommonMC.DigiProducers
     @table::CrvResponsePackage.producers
   }
 
