@@ -98,6 +98,8 @@ namespace mu2e {
     }
     input->clear();
     input->seekg(0, ios::beg);
+    _record_words = 0;
+    _iword = 0;
   }
 
   CosmicCORSIKA::~CosmicCORSIKA(){
@@ -111,42 +113,62 @@ namespace mu2e {
     return (var - (high - low) * floor(var / (high - low))) + low;
   }
 
+  bool CosmicCORSIKA::readRecord() {
+      // FORTRAN sequential records are prefixed with their length
+      // in a 4-byte word
+      unsigned reclen = 0;
+      if(!input->read(reinterpret_cast<char*>(&reclen), 4)) {
+        return false;
+      }
+
+      // CORSIKA records are in units of 4 bytes
+      if(reclen % 4) {
+        throw std::runtime_error("Error: record size not a multiple of 4");
+      }
+
+      // We will be looking at at least 8 bytes to determine the
+      // input file format, and all real CORSIKA records are longer
+      // than that.
+      if(reclen < 2*4) {
+        throw std::runtime_error("Error: reclen too small");
+      }
+
+      if(reclen > 4*_fbsize_words) {
+        throw std::runtime_error("Error: reclen too big");
+      }
+
+      // Read the full record
+      if(!input->read(_buf.ch, reclen)) {
+        return false;
+      }
+
+      // Here we expect the FORTRAN end of record padding,
+      // read and verify its value.
+      unsigned padding = 0;
+      if(!input->read(reinterpret_cast<char*>(&padding), 4)) {
+        return false;
+      }
+      if(padding != reclen) {
+        throw std::runtime_error("Error: unexpected FORTRAN record end padding");
+      }
+
+      _record_words = reclen/4;
+      _iword = 0;
+      return true;
+  }
+
+  // Reads the particles of one shower. A shower can span several records, and
+  // a record can hold several showers, so the position in the record is kept
+  // between the calls.
   bool CosmicCORSIKA::genEvent(std::map<std::pair<int,int>, GenParticleCollection> &particles_map) {
 
       const float xOffset = _randFlatX.fire();
       const float zOffset = _randFlatZ.fire();
 
-      // FORTRAN sequential records are prefixed with their length
-      // in a 4-byte word
-      while( input->read(_buf.ch, 4)) {
+      unsigned n_part = 0;
+      while( _iword < _record_words || readRecord() ) {
 
-        unsigned reclen = _buf.in[0];
-        // CORSIKA records are in units of 4 bytes
-        if(reclen % 4) {
-          throw std::runtime_error("Error: record size not a multiple of 4");
-        }
-
-        // We will be looking at at least 8 bytes to determine the
-        // input file format, and all real CORSIKA records are longer
-        // than that.
-        if(reclen < 2*4) {
-          throw std::runtime_error("Error: reclen too small");
-        }
-
-        if(reclen > 4*_fbsize_words) {
-          throw std::runtime_error("Error: reclen too big");
-        }
-
-        // Read the full record
-        if(!input->read(_buf.ch, reclen)) {
-          break;
-        }
-
-        unsigned n_part = 0;
-        //================================================================
-        // Go over blocks in the record
-        for(unsigned iword = 0; iword < reclen/4; ) {
-
+          unsigned iword = _iword;
           unsigned block_words = (_infmt == Format::COMPACT) ?
             _buf.in[iword] : 273;
 
@@ -161,6 +183,13 @@ namespace mu2e {
 
           std::string event_marker =
             (_infmt == Format::NORMAL || !_event_count) ? "EVTH" : "EVHW";
+
+          // A shower ends where the next one or the end of run record starts.
+          // That block is left for the next call.
+          if(n_part > 0 && (!strncmp(_buf.ch+4*iword, event_marker.data(), 4) ||
+                            !strncmp(_buf.ch+4*iword, "RUNE", 4))) {
+            return true;
+          }
 
           // Determine the type of the data block
           if(!strncmp(_buf.ch+4*iword, "RUNH", 4)) {
@@ -232,24 +261,9 @@ namespace mu2e {
           }
 
           // Move to the next block
-          iword += block_words;
+          _iword = iword + block_words;
 
-        } // loop over blocks in a record
-
-        // Here we expect the FORTRAN end of record padding,
-        // read and verify its value.
-        if(!input->read(_buf.ch, 4)) {
-          break;
-        }
-        if(_buf.in[0] != reclen) {
-          throw std::runtime_error("Error: unexpected FORTRAN record end padding");
-        }
-
-        if (n_part > 0) {
-          return true;
-        }
-
-      } // loop over records
+      } // loop over blocks
       throw std::runtime_error("Error: file ended before the RUNE record");
   }
 

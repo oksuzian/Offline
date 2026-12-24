@@ -219,6 +219,7 @@ namespace mu2e {
       void openFile(ifstream *f, unsigned &run, float &lowE, float &highE);
 
     private:
+      bool readRecord();
       bool genEvent(std::map<std::pair<int,int>, GenParticleCollection> &particles_map);
       float wrapvarBoxNo(const float var, const float low, const float high, int &boxno);
 
@@ -254,6 +255,9 @@ namespace mu2e {
       unsigned long long _primaries = 0;
 
       Format _infmt{Format::UNDEFINED};
+
+      unsigned _record_words = 0; ///< Size of the record in _buf
+      unsigned _iword = 0;        ///< Position in _buf of the next block to read
 
       union {
         float fl[_fbsize_words];
