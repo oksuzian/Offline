@@ -44,6 +44,9 @@
 // #include "Offline/DAQDataProducts/inc/DataBlockCollection.hh"
 #include "Offline/CRVConditions/inc/CRVOrdinal.hh"
 #include "Offline/CaloConditions/inc/CalDAQMap.hh"
+#include "Offline/DataProducts/inc/CRVId.hh"
+#include "Offline/DataProducts/inc/CaloConst.hh"
+#include "Offline/DataProducts/inc/StrawId.hh"
 #include "Offline/ProditionsService/inc/ProditionsHandle.hh"
 
 #include "Offline/SeedService/inc/SeedService.hh"
@@ -198,8 +201,7 @@ private:
   //
   // 6 ROCs per DTC
   // 36 DTCs
-  //    const size_t number_of_rocs = 216;
-  const size_t number_of_rocs = 240;
+  const size_t number_of_rocs = StrawId::_nupanels;
   const size_t number_of_straws_per_roc = 96; // Each panel in the tracker has 96 straws
   const size_t number_of_rocs_per_dtc = 6;
   const size_t numADCSamples = 15;
@@ -207,9 +209,8 @@ private:
   //--------------------------------------------------------------------------------
   // CALORIEMTER ROC/DTC INFO
   //--------------------------------------------------------------------------------
-  // 6 rocs per DTC => 23 DTCs
-  // 136 rocs * 10 crystals per roc => 1348
-  const size_t number_of_calo_rocs = 136;
+  // 6 rocs per DTC => 27 DTCs
+  const size_t number_of_calo_rocs = CaloConst::_nDIRAC;
   const size_t number_of_crystals_per_roc = 10;
   const size_t number_of_calo_rocs_per_dtc = 6;
 
@@ -1114,7 +1115,7 @@ void ArtBinaryPacketsFromDigis::fillCrvHeaderPacket(const CRVOrdinal& crvChannel
   // Word 1
   crvData.header.PacketType = DTCLib::DTC_PacketType_DataHeader;
 
-  crvData.header.LinkID = rocID;
+  crvData.header.LinkID = (rocID - 1) % CRVId::nROCPerDTC; // links count from 0, ROCs from 1
   crvData.header.SubsystemID = DTCLib::DTC_Subsystem_CRV;
   crvData.header.Valid = 1;
   // Word 2
@@ -1133,8 +1134,8 @@ void ArtBinaryPacketsFromDigis::fillCrvHeaderPacket(const CRVOrdinal& crvChannel
   crvData.header.Status = 0; // 0 corresponds to "TimeStamp had valid data"
   crvData.header.Version = format_version;
   // Word 7
-  crvData.header.DTCID = (rocID - 1) / 9; // DTC0: ROCs 1...9, DTC1: ROCs 10...17
-  uint8_t evbMode = 0;                    // ask Eric
+  crvData.header.DTCID = (rocID - 1) / CRVId::nROCPerDTC;
+  uint8_t evbMode = 0; // ask Eric
   crvData.header.EventWindowMode = evbMode;
 
   //------------------
