@@ -3,7 +3,7 @@
  Current module author: Sophie Middleton (2022)
 
  Assumptions:
- * We treat all 5 pipes as equal volume when we pick a pipe.
+ * We pick a pipe in proportion to its length, i.e. every part of the fluid emits the same number of photons.
  * We treat each torus is if it were a right circular cylinder with a length equal to the arc length of the centerline of the torus
 */
 
@@ -115,6 +115,7 @@ namespace mu2e {
     std::vector<double>    _pipeTorRadius;
     std::vector<CLHEP::Hep3Vector> _zPipeCenters;  
     unsigned int _nPipes;
+    std::vector<double>    _pipeCumLength; // sum of the lengths of the pipes up to and including this one
 
   };
 
@@ -181,6 +182,14 @@ namespace mu2e {
       xdistance = _cal->G4Info().get<double>("xdistance");
       rInnerManifold = _cal->G4Info().get<double>("rInnerManifold");
 
+      _pipeCumLength.clear();
+      double sumLength = 0.;
+      for (unsigned int i = 0; i < _nPipes; ++i) {
+        const double endPhi = CLHEP::degree * phi_end[i];
+        const double straight = (rInnerManifold * cos(endPhi) - ysmall[i] - radSmTor * sin(endPhi)) / cos(endPhi);
+        sumLength += _pipeTorRadius[i] * phi_lbd[i] * CLHEP::degree / 2. + radSmTor * phi_sbd[i] * CLHEP::degree + straight;
+        _pipeCumLength.push_back(sumLength);
+      }
 
   }
   //================================================================
@@ -209,7 +218,9 @@ namespace mu2e {
         zpipe = pipeR*sin(theta);
 
         // select an index from list of pipes:
-        unsigned int idx = int(_nPipes*_randFlat.fire());
+        const double pickLength = _pipeCumLength.back() * _randFlat.fire();
+        unsigned int idx = 0;
+        while (idx + 1 < _nPipes && pickLength >= _pipeCumLength[idx]) ++idx;
 
         // select the LgTor from list extracted from geom service above:
         double radLgTor = _pipeTorRadius[idx];
