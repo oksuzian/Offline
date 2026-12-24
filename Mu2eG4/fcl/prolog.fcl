@@ -9,6 +9,14 @@ BEGIN_PROLOG
 # Beam dump core rotation 13.72 degrees
 mu2eg4BeamDumpNormal: [ -0.237177266249502805 , 0,  -0.971466388700305217 ]
 
+# Birks constants in mm/MeV that differ from the Geant4 defaults. Not used by default; to use one or both:
+#   physics.producers.g4run.physics.BirksConsts : { @table::mu2eg4BirksCsI  @table::mu2eg4BirksCRV }
+# CsI: Geant4 has no value, so the visible energy equals the energy deposit. Undoped CsI is not measured;
+# this is CsI(Tl), 2.3e-3 g/(MeV cm2) for alphas, V.I. Tretyak, Astropart. Phys. 33 (2010) 40, divided by 4.51 g/cm3.
+mu2eg4BirksCsI: { G4_CESIUM_IODIDE : 0.0051 }
+# CRV: the value of the stand-alone CRV photon simulation (docdb 6336); the Geant4 default is 0.07943.
+mu2eg4BirksCRV: { G4_POLYSTYRENE : 0.126 }
+
 mu2eg4DefaultPhysics: {
     PiENuPolicy : "PDG"
     noDecay: []
