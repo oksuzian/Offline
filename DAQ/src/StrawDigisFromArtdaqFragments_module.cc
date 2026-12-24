@@ -526,11 +526,18 @@ void mu2e::StrawDigisFromArtdaqFragments::produce(art::Event& event) {
                 break;
               }
 //-----------------------------------------------------------------------------
-// convert channel_id into a strawID
+// convert channel_id into a strawID. The StrawId constructor throws if the plane is not
+// a plane of the tracker : the panel map has plane 99 for the panels of the test tower
 //-----------------------------------------------------------------------------
-              mu2e::StrawId sid = (tpm == nullptr)
-                ? mu2e::StrawId(dtc_id, link_id, chid)
-                : mu2e::StrawId(tpm->uniquePlane(), tpm->panel(), chid);
+              uint16_t const plane = (tpm != nullptr) ? tpm->uniquePlane() : dtc_id;
+              uint16_t const panel = (tpm != nullptr) ? tpm->panel()       : link_id;
+              if (not mu2e::StrawId::validPlane(plane) or not mu2e::StrawId::validPanel(panel)) {
+                if (debugBit_[51] == 0) print_(e_ERROR,std::format("dtc_id:{} link_id:{} mnid:{} : no straw in the tracker for plane:{} panel:{}, skip hit data",
+                                                                   dtc_id,link_id,mnid,plane,panel));
+                continue;
+              }
+
+              mu2e::StrawId sid(plane, panel, chid);
 
               mu2e::TrkTypes::TDCValues tdc = {hit_data->TDC0(), hit_data->TDC1()};
               mu2e::TrkTypes::TOTValues tot = {hit_data->TOT0  , hit_data->TOT1  };
@@ -542,12 +549,9 @@ void mu2e::StrawDigisFromArtdaqFragments::produce(art::Event& event) {
                   header_printed = 1;
                 }
 
-                auto const planeForPrint = (tpm != nullptr) ? tpm->uniquePlane() : dtc_id;
-                auto const panelForPrint = (tpm != nullptr) ? tpm->panel() : link_id;
-
                 int ind = straw_digis->size();
                 std::cout << std::format("{:5} 0x{:04x}   0x{:04x} MN{:03d}   {:3} {:3}      0x:{:04x}  {:9} {:9}   {:2}   {:2}  {:5}\n",
-                                         ind,offset,hit_data->StrawIndex,mnid,planeForPrint,panelForPrint,sid.straw(),hit_data->TDC0(),
+                                         ind,offset,hit_data->StrawIndex,mnid,plane,panel,sid.straw(),hit_data->TDC0(),
                                          hit_data->TDC1(),tot[0],tot[1],pmp);
               }
 
