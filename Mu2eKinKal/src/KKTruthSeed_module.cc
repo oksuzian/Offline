@@ -101,17 +101,17 @@ namespace mu2e {
       void endJob() override;
 
     private:
-      // true muon state (pos, mom, time) from the MC trajectory point nearest a detector-frame location.
+      // true muon state (pos, mom, time) from the point of the given particle's MC trajectory nearest a detector-frame location.
       // NB: do NOT dereference the trajectory's SimParticle Ptr -- cosmic resampling/mixing leaves it
-      // dangling (ProductNotFound); the trajectory POINTS (pos/time/KE) are valid.
-      bool trueStateAt(MCTrajectoryCollection const& mctrajs, DetectorSystem const& det,
+      // dangling (ProductNotFound); its key and the trajectory POINTS (pos/time/KE) are valid.
+      bool trueStateAt(MCTrajectoryCollection const& mctrajs, cet::map_vector_key spkey, DetectorSystem const& det,
                        VEC3 const& at, double mass, VEC3& tpos, VEC3& tmom, double& ttime) const;
 
       // templated worker: build the truth-seeded track for one reco KalSeed of type KTRAJ (extrapolating
       // it if configured), returning its truth KalSeed (or nullopt if it can't be built / the fit is unusable).
       template <class KTRAJ>
       std::optional<KalSeed> createTruthSeed(KinKal::ParticleTrajectory<KTRAJ> const& recotraj,
-          KalSeed const& recoseed, KKFit<KTRAJ>& kkfit, MCTrajectoryCollection const& mctrajs,
+          KalSeed const& recoseed, KalSeedMC const& mcseed, KKFit<KTRAJ>& kkfit, MCTrajectoryCollection const& mctrajs,
           DetectorSystem const& det, ParticleDataList const& ptable,
           Calorimeter const& calo, Tracker const& nominalTracker,
           TrackerStatus const& trackerStatus) const;
@@ -166,10 +166,11 @@ namespace mu2e {
     kkbf_ = std::make_unique<KKBField>(*bfmgr,*det);
   }
 
-  bool KKTruthSeed::trueStateAt(MCTrajectoryCollection const& mctrajs, DetectorSystem const& det,
+  bool KKTruthSeed::trueStateAt(MCTrajectoryCollection const& mctrajs, cet::map_vector_key spkey, DetectorSystem const& det,
       VEC3 const& at, double mass, VEC3& tpos, VEC3& tmom, double& ttime) const {
     double bestd2 = std::numeric_limits<double>::max(); bool found = false;
     for(auto const& tjpair : mctrajs){
+      if(tjpair.first.key() != spkey.asUint()) continue;
       auto const& pts = tjpair.second.points();
       if(pts.size() < 2) continue;
       for(size_t i = 0; i < pts.size(); ++i){
@@ -196,7 +197,7 @@ namespace mu2e {
 
   template <class KTRAJ>
   std::optional<KalSeed> KKTruthSeed::createTruthSeed(KinKal::ParticleTrajectory<KTRAJ> const& recotraj,
-      KalSeed const& recoseed, KKFit<KTRAJ>& kkfit, MCTrajectoryCollection const& mctrajs,
+      KalSeed const& recoseed, KalSeedMC const& mcseed, KKFit<KTRAJ>& kkfit, MCTrajectoryCollection const& mctrajs,
       DetectorSystem const& det, ParticleDataList const& ptable,
       Calorimeter const& calo, Tracker const& nominalTracker,
       TrackerStatus const& trackerStatus) const {
@@ -211,8 +212,13 @@ namespace mu2e {
     // KinematicLine is the only field-FREE fit: it is a single trajectory piece with no BField domains.
     constexpr bool isLine = std::is_same_v<KTRAJ,KinKal::KinematicLine>;
 
-    double mass = ptable.particle(recoseed.particle()).mass();
-    int tcharge = (recotraj.nearestPiece(recotraj.t0()).charge() > 0.0) ? 1 : -1;
+    // the true particle can differ from the fit hypothesis
+    if(mcseed.simParticles().empty()) return std::nullopt;
+    auto const& tsim = mcseed.simParticle();
+    auto const& tpart = ptable.particle(tsim._pdg);
+    double mass = tpart.mass();
+    int tcharge = static_cast<int>(tpart.charge());
+    if(tcharge == 0) return std::nullopt;
 
     // Rebuild the truth seed with the SAME piece structure as the fit: one truth piece per fit piece,
     // anchored at the true muon state at that piece's location. For a helical (field-on) fit this
@@ -224,7 +230,7 @@ namespace mu2e {
       auto const& fpiece = *fpieceptr;
       auto const htime = fpiece.range().mid();
       VEC3 tpos, tmom; double ttime = 0.0;
-      if(!trueStateAt(mctrajs, det, fpiece.position3(htime), mass, tpos, tmom, ttime)) continue;
+      if(!trueStateAt(mctrajs, tsim._spkey, det, fpiece.position3(htime), mass, tpos, tmom, ttime)) continue;
       // a helix needs a usable local field: outside the map, or where the helix can't represent the true state there
       // (null field, circle centered on the axis), the constructor would refuse it
       if constexpr(!isLine){
@@ -316,7 +322,7 @@ namespace mu2e {
       if(debug_ > 0) std::cout << "KKTruthSeed: no BField domains from " << recoseed.domainBounds().size() << " saved bounds; skipping" << std::endl;
       return std::nullopt;
     }
-    auto ktrk_truth = std::make_unique<KKTRK>(truthConfig,*kkbf_,recoseed.particle(),truthTraj,
+    auto ktrk_truth = std::make_unique<KKTRK>(truthConfig,*kkbf_,tsim._pdg,truthTraj,
         nostrawhits,nostrawxings,nocalohits,truthParamHits,truthDomains);
     if(!ktrk_truth->fitStatus().usable()){
       if(debug_ > 0) std::cout << "KKTruthSeed ParameterHit fit unusable: " << ktrk_truth->fitStatus() << std::endl;
@@ -374,13 +380,13 @@ namespace mu2e {
       std::optional<KalSeed> tsseed;
       if(kseed.loopHelixFit()){
         auto recotraj = kseed.loopHelixFitTrajectory();
-        tsseed = createTruthSeed<KinKal::LoopHelix>(*recotraj,kseed,lhfit_,mctrajs,*det,ptable,*calo_h,*nominalTracker_h,*trackerStatus);
+        tsseed = createTruthSeed<KinKal::LoopHelix>(*recotraj,kseed,*mcseedp,lhfit_,mctrajs,*det,ptable,*calo_h,*nominalTracker_h,*trackerStatus);
       } else if(kseed.centralHelixFit()){
         auto recotraj = kseed.centralHelixFitTrajectory();
-        tsseed = createTruthSeed<KinKal::CentralHelix>(*recotraj,kseed,chfit_,mctrajs,*det,ptable,*calo_h,*nominalTracker_h,*trackerStatus);
+        tsseed = createTruthSeed<KinKal::CentralHelix>(*recotraj,kseed,*mcseedp,chfit_,mctrajs,*det,ptable,*calo_h,*nominalTracker_h,*trackerStatus);
       } else if(kseed.kinematicLineFit()){
         auto recotraj = kseed.kinematicLineFitTrajectory();
-        tsseed = createTruthSeed<KinKal::KinematicLine>(*recotraj,kseed,klfit_,mctrajs,*det,ptable,*calo_h,*nominalTracker_h,*trackerStatus);
+        tsseed = createTruthSeed<KinKal::KinematicLine>(*recotraj,kseed,*mcseedp,klfit_,mctrajs,*det,ptable,*calo_h,*nominalTracker_h,*trackerStatus);
       } else {
         throw cet::exception("RECO") << "mu2e::KKTruthSeed: KalSeed is not a LoopHelix, CentralHelix, or KinematicLine fit" << std::endl;
       }
