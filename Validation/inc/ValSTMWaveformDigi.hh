@@ -23,6 +23,7 @@ class ValSTMWaveformDigi {
   TH1D* _hVer;
   TH1D* _hNwf;
   TH1D* _hlen;
+  TH1D* _hlenAll;
   TH1D* _hadc;
   TH1D* _hamax;
 };
