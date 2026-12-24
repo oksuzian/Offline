@@ -98,7 +98,7 @@ string  building.remote.handling.Interior.Wall.5.Hole.orientation.10 = "100";
 //bent region
 // 6th hole
 double building.remote.handling.Interior.Wall.5.Hole.radius.11 = 114.3;
-double building.remote.handling.Interior.Wall.5.Hole.halfLength.11 = 306.;
+double building.remote.handling.Interior.Wall.5.Hole.halfLength.11 = 320.;
 vector<double> building.remote.handling.Interior.Wall.5.Hole.position.11 = {2038.35,6690.7187,1108.075};
 string  building.remote.handling.Interior.Wall.5.Hole.orientation.11 = "ab0";
 // Local Variables:
