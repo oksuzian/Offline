@@ -28,7 +28,7 @@ namespace mu2e {
     fhicl::Sequence<double> tdCentralRes {
       Name("tdCentralRes"), Comment(" tdCentralRes ")};
     fhicl::Sequence<double> tdResSlope {
-      Name("tdResSlope"), Comment(" tdResSlope ")};
+      Name("tdResSlope"), Comment("slope of the longitudinal resolution: mm per mm from the straw centre if rmsLongErrors is true, mm per mm squared if it is false")};
     fhicl::Sequence<double> strawHalfPropVelocity {
       Name("strawHalfPropVelocity"), Comment(" mm/ns ")};
     fhicl::Atom<double> defaultHalfPropVelocity {
@@ -36,7 +36,7 @@ namespace mu2e {
     fhicl::Atom<bool> truncateLongitudinal {
       Name("truncateLongitudinal"), Comment("truncate reco longitudinal at straw end")};
     fhicl::Atom<bool> rmsLongErrors {
-      Name("rmsLongErrors"), Comment("Use errors tuned from residual profile rms")};
+      Name("rmsLongErrors"), Comment("Use errors tuned from residual profile rms. tdResSlope must be made for the chosen value, see there")};
     fhicl::Atom<int> totTBins {
       Name("totTBins"), Comment("TOT drift time t bins")};
     fhicl::Atom<double> totTBinWidth {
