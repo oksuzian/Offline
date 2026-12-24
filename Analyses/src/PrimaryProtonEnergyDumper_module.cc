@@ -213,13 +213,11 @@ namespace mu2e {
   }
 
   void PrimaryProtonEnergyDumper::beginRun(art::Run const& run){
+    if (booked) return; // a workaround for geometry service not being available at job start
+
     art::ServiceHandle<art::TFileService> tfs;
 
-    if (!booked) // a workaround for geometry service not being available at job start
-      //
-      // geometry service to get initial proton info
-      art::ServiceHandle<GeometryService> geom;
-
+    // geometry service to get initial proton info
     _gunRotation = GeomHandle<ProductionTarget>()->protonBeamRotation();
     _gunOrigin = GeomHandle<ProductionTarget>()->haymanPosition();
 
