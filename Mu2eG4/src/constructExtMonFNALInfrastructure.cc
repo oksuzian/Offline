@@ -271,7 +271,7 @@ namespace mu2e {
 
     CLHEP::Hep3Vector freonCenter ( freonVolumeRadius*2, 0, 0 );
 
-    TubsParams pixelChillerFreonParams = { 0, freonVolumeRadius , 4*freonVolumeRadius };
+    TubsParams pixelChillerFreonParams = { 0, freonVolumeRadius , 2*freonVolumeRadius }; // half length
 
     VolumeInfo pixelChillerFreon = nestTubs(pixelChillerNum+"Freon",
                                             pixelChillerFreonParams,
@@ -290,7 +290,7 @@ namespace mu2e {
 
     CLHEP::Hep3Vector CoolantVolCenter ( -C5CoolantVolumeRadius*2, 0, 0 );
 
-    TubsParams pixelChillerC5CoolantParams = { 0, C5CoolantVolumeRadius , 4*C5CoolantVolumeRadius };
+    TubsParams pixelChillerC5CoolantParams = { 0, C5CoolantVolumeRadius , 2*C5CoolantVolumeRadius }; // half length
 
     VolumeInfo pixelChillerCoolant = nestTubs(pixelChillerNum+"Coolant",
                                               pixelChillerC5CoolantParams,
