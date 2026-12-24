@@ -48,8 +48,8 @@ class SimEfficiencies : public DbTable {
 
   void addRow(const std::vector<std::string>& columns) override {
     //      int idx = std::stoi(columns[0]);
-    _rows.emplace_back(columns[0], std::stoi(columns[1]), std::stoi(columns[2]),
-                       std::stof(columns[3]));
+    _rows.emplace_back(columns[0], std::stoul(columns[1]),
+                       std::stoul(columns[2]), std::stof(columns[3]));
   }
 
   void rowToCsv(std::ostringstream& sstream, std::size_t irow) const override {
@@ -57,7 +57,7 @@ class SimEfficiencies : public DbTable {
     sstream << r.tag() << ",";
     sstream << r.numerator() << ",";
     sstream << r.denominator() << ",";
-    sstream << std::fixed << std::setprecision(6) << r.eff();
+    sstream << std::scientific << std::setprecision(6) << r.eff();
   }
 
   void findEff(std::string name, double& eff) const {

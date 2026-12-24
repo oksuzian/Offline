@@ -57,7 +57,7 @@ class SimEfficiencies2 : public DbTable {
     sstream << r.tag() << ",";
     sstream << r.numerator() << ",";
     sstream << r.denominator() << ",";
-    sstream << std::fixed << std::setprecision(6) << r.eff();
+    sstream << std::scientific << std::setprecision(6) << r.eff();
   }
 
   void findEff(std::string name, double& eff) const {
