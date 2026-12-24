@@ -1117,11 +1117,14 @@ namespace mu2e {
           auto surfinter = KinKal::intersect(ptraj,*surf.second,irange,intertol_);
           goodinter = surfinter.onsurface_ && ( (! sampleinbounds_) || surfinter.inbounds_ ) && ( (!sampleinrange_) || surfinter.inrange_);
           if(goodinter) {
-            // save the intersection information
-            kktrk.addIntersection(surf.first,surfinter);
+            double epsilon = intertol_/ptraj.speed(surfinter.time_);
+            // save the intersection information, unless the extrapolation already recorded this crossing
+            auto const& inters = kktrk.intersections();
+            if(std::none_of(inters.begin(),inters.end(),[&](auto const& inter){
+                  return std::get<0>(inter) == surf.first && std::fabs(std::get<1>(inter).time_ - surfinter.time_) < epsilon; }))
+              kktrk.addIntersection(surf.first,surfinter);
             // update for the next intersection
             // move past existing intersection to avoid repeating
-            double epsilon = intertol_/ptraj.speed(surfinter.time_);
             tbeg = surfinter.time_ + epsilon;
           }
           if(print_>1) printf(" [KKFit::%s] Found intersection with surface %15s\n",
