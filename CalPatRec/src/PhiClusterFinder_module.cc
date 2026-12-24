@@ -99,7 +99,7 @@ namespace mu2e {
     Data_t                              _data;
     std::unique_ptr<ModuleHistToolBase> _hmanager;
 
-    void findClusters (TimeClusterCollection& tccol1, const std::vector<StrawHitIndex>& ordchcol);
+    bool findClusters (TimeClusterCollection& tccol1, const std::vector<StrawHitIndex>& ordchcol);
     void useoldTC(TimeClusterCollection& tccol1, const std::vector<StrawHitIndex>& ordchcol);
     void clusterminmax(float& cluphimin, float& cluphimax);
     void initCluster(TimeCluster& tc);
@@ -173,8 +173,8 @@ namespace mu2e {
         for(int k=0; k<nhits; k++) {
            _clustno[k] = -1;
         }
-        // Find the time clusters separated in phi
-        findClusters(*tccol1,tc.hits());
+        // Find the time clusters separated in phi. If there are none, use the input time cluster
+        if (not findClusters(*tccol1,tc.hits())) useoldTC(*tccol1,tc.hits());
       }
     }
     if(_debug > 0 and tccol.size() > 0){
@@ -194,20 +194,6 @@ namespace mu2e {
     // if(_debug>0) std::cout<<"Diag data size = "<<_data._tccolnew->size()<<" old = "<<_data._tccol->size()<<std::endl;
     if (_diag > 0) {
       _hmanager->fillHistograms(&_data);
-    }
-    if (tccol1->size() < tccol.size()){
-      if(tccol.size() > 0){
-        for(size_t ipeak=0; ipeak<tccol.size(); ipeak++) {
-         const auto& tc = tccol[ipeak];
-         useoldTC(*tccol1, tc.hits());
-         }
-      }
-    }
-    if(_debug > 0 and tccol.size() > 0){
-      int newsize = tccol1->size();
-      int oldsize = tccol.size();
-      int eventno = _iev;
-      printf("Final tccol size = %i Input tccol size =  %i event = %i\n",newsize,oldsize,eventno);
     }
     event.put(std::make_unique<IntensityInfoTimeCluster>(static_cast<unsigned short>(tccol1->size())));
     event.put(std::move(tccol1));
@@ -229,8 +215,9 @@ namespace mu2e {
 
 //-----------------------------------------------------------------------------
 // process input timecluster to find the cluster of hits separated in phi
+// returns true if there is a cluster with enough hits, whether it is saved or removed as a Compton electron
 //-----------------------------------------------------------------------------
-  void PhiClusterFinder::findClusters(TimeClusterCollection& tccol1, const std::vector<StrawHitIndex>& ordchcol) {
+  bool PhiClusterFinder::findClusters(TimeClusterCollection& tccol1, const std::vector<StrawHitIndex>& ordchcol) {
     int nh = ordchcol.size();
     //std::cout<<"input tc size = "<<nh<<std::endl;
     // Counts the no. of hits used to form the clusters
@@ -309,7 +296,6 @@ namespace mu2e {
         else {
           // Hit associated to no cluster. Note : Need to investigate further
           // printf("Min phi = %f Max phi = %f \n",cluphimin,cluphimax);
-          _clustno.clear();
           break;
         }
         //Total phi and no. of hits in a cluster
@@ -321,75 +307,35 @@ namespace mu2e {
         counter += 1;
       }
     }
-    if(counter > 1){
-      for(int k = 0; k<counter; k++){
-        if((k+1) <= counter){
-          float dphi2 = fabs(_phitotal[k]/_nhitotal[k]-_phitotal[k+1]/_nhitotal[k+1]);
-          if (dphi2 > M_PI) dphi2 = 2*M_PI-dphi2;
-          if(dphi2 < _mindphi and dphi2 > 0){
-             TimeCluster tc;
-             for(int ih=0; ih<nh; ih++) {
-               //Fill the straw hit indices if the cluster number of the hit == j
-               if(_nhitotal[k] < _minnsh or _nhitotal[k+1] < _minnsh){
-                 if (_clustno[ih]==k or _clustno[ih] == (k+1)) tc._strawHitIdxs.push_back(ordchcol[ih]);
-               }
-               else
-                 if (_clustno[ih]==k) tc._strawHitIdxs.push_back(ordchcol[ih]);
-             }
-             initCluster(tc);
-             if (_debug > 1) {
-               int nsh = tc._nsh;
-               printf("Time cluster : %i No. straw hits : %i \n",k,nsh);
-             }
-             if(tc._nsh >= _minnsh){
-               tccol1.push_back(tc);
-             }
-          }
-          else{
-            TimeCluster tc;
-              for(int ih=0; ih<nh; ih++) {
-                //Fill the straw hit indices if the cluster number of the hit == j
-                if (_clustno[ih]==k) tc._strawHitIdxs.push_back(ordchcol[ih]);
-              }
-              initCluster(tc);
-              if (_debug > 1) {
-                int nsh = tc._nsh;
-                printf("Time cluster : %i No. straw hits : %i \n",k,nsh);
-              }
-              if(tc._nsh >= _minnsh){
-                if (tc._nsh > _nphiclusters) {
-                  sigma = checkdelta(tc, 0, ordchcol);
-                  if (sigma == 0 or sigma > _minsigma)
-                    tccol1.push_back(tc);
-                }
-                else
-                  tccol1.push_back(tc);
-              }
-          }
-        }
+    bool found(false);
+    for(int k = 0; k<counter; k++){
+      // Merge two clusters close in phi if one of them has less than _minnsh combo hits
+      bool merge(false);
+      if(k+1 < counter and (_nhitotal[k] < _minnsh or _nhitotal[k+1] < _minnsh)){
+        float dphi = fabs(_phitotal[k]/_nhitotal[k]-_phitotal[k+1]/_nhitotal[k+1]);
+        if (dphi > M_PI) dphi = 2*M_PI-dphi;
+        merge = dphi < _mindphi and dphi > 0;
       }
-    }
-    else{
       TimeCluster tc;
       for(int ih=0; ih<nh; ih++) {
-         //Fill the straw hit indices if the cluster number of the hit == j
-         if (_clustno[ih]==0) tc._strawHitIdxs.push_back(ordchcol[ih]);
+        //Fill the straw hit indices if the hit belongs to cluster k, or to the one merged with it
+        if (_clustno[ih]==k or (merge and _clustno[ih]==(k+1))) tc._strawHitIdxs.push_back(ordchcol[ih]);
       }
       initCluster(tc);
       if (_debug > 1) {
         int nsh = tc._nsh;
-        printf("Time cluster : %i No. straw hits : %i \n",counter,nsh);
+        printf("Time cluster : %i No. straw hits : %i \n",k,nsh);
       }
-      if(tc._nsh >= _minnsh){
-         if (tc._nsh > _nphiclusters) {
-            sigma = checkdelta(tc, 0, ordchcol);
-            if (sigma == 0 or sigma > _minsigma)
-              tccol1.push_back(tc);
-         }
-         else
-           tccol1.push_back(tc);
+      if (merge) k++; // the next cluster is already used
+      if (tc._nsh < _minnsh) continue;
+      found = true;
+      if (tc._nsh > _nphiclusters) {
+        sigma = checkdelta(tc, 0, ordchcol);
+        if (sigma != 0 and sigma <= _minsigma) continue;
       }
+      tccol1.push_back(tc);
     }
+    return found;
   }
 
 //------------------------------------------------------------------------------
