@@ -442,7 +442,6 @@ int AgnosticHelixFinderDiag::fillHistograms(void* Data, int Mode) {
       plotSegmentStage(false);
       runDisplay();
     }
-    fillTripletHistograms(_hist._tripletHists[1], _data->tripInfo);
     return 0;
   }
 
@@ -458,7 +457,7 @@ int AgnosticHelixFinderDiag::fillHistograms(void* Data, int Mode) {
       plotSegmentStage(true);
       runDisplay();
     }
-    fillTripletHistograms(_hist._tripletHists[1], _data->tripInfo);
+    if(_data->loopCondition == LoopCondition::GOOD) fillTripletHistograms(_hist._tripletHists[1], _data->tripInfo);
     return 0;
   }
 
