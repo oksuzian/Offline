@@ -326,8 +326,9 @@ namespace mu2e
       } //charge cluster for zero suppressed data
 
       if(_simulateNZS &&
-         event.event()%CRVId::nChanPerFPGA==FEBchannel%CRVId::nChanPerFPGA &&  //only one of the 16 channels of an FPGA of an FEB will record the NZS data
-         event.event()%_prescalingFactorNZS==0) //a pre-scaling of the NZS data will be applied
+         event.event()%_prescalingFactorNZS==0 && //a pre-scaling of the NZS data will be applied
+         (event.event()/_prescalingFactorNZS)%CRVId::nChanPerFPGA==FEBchannel%CRVId::nChanPerFPGA)  //only one of the 16 channels of an FPGA of an FEB will record the NZS data
+                                                                                                    //(the next channel for the next event that isn't pre-scaled away)
       {
         //non-zero suppressed data
         //use only charges for the first 134 samples (_numberSamplesNZS)
