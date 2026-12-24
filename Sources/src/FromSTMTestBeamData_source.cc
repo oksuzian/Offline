@@ -196,6 +196,7 @@ namespace mu2e {
 
       // Get the number of slices in this trigger
       int n_slices = trigger_header.getNSlices();
+      uint64_t firstSliceTime = 0;
       for (int i_slice = 0; i_slice < n_slices; ++i_slice) {
         STMTestBeam::SliceHeader slice_header[1];
         // Read the slice header
@@ -208,8 +209,12 @@ namespace mu2e {
         std::vector<int16_t> adcs(slice_header[0].getNADC());
         readOrThrow(adcs.data(), adcs.size()*sizeof(int16_t), trigger_header.getTriggerNumber());
 
+        // The trigger offset is the time of the first ADC sample of the trigger, i.e. of the first slice
+        if (i_slice == 0) firstSliceTime = slice_header[0].getSliceTime();
+        uint32_t offset = trigger_header.getTriggerOffset() + (slice_header[0].getSliceTime() - firstSliceTime);
+
         // Create the STMWaveformDigi and put it in the event
-        STMWaveformDigi stm_waveform(trigger_header.getTriggerOffset(), adcs);
+        STMWaveformDigi stm_waveform(offset, adcs);
         if (channel_ == STMChannel::HPGe) {
           outputHPGeWaveformDigis->push_back(stm_waveform);
         }
