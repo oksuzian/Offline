@@ -3,6 +3,9 @@
 // groups of overlapping quasi-digitization windows
 // February 2024
 
+#ifndef TrackerMC_TimeBasedBucket_hh
+#define TrackerMC_TimeBasedBucket_hh
+
 // stl
 #include <vector>
 
@@ -184,3 +187,5 @@ namespace mu2e{
     }
   }
 }
+
+#endif
