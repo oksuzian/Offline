@@ -160,10 +160,10 @@ using namespace mu2e;
         double tprop = 0.;
         switch (chit.earlyEnd()) {
         case StrawEnd::cal:
-          tprop = (straw.halfLength()+chit.wireDist())/vprop;
+          tprop = (straw.halfLength()-chit.wireDist())/vprop;
           break;
         case StrawEnd::hv:
-          tprop = (straw.halfLength()-chit.wireDist())/vprop;
+          tprop = (straw.halfLength()+chit.wireDist())/vprop;
           break;
         }
 
