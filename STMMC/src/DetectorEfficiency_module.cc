@@ -1,4 +1,4 @@
-// Sums the energy associated with a simulated POT in VD101
+// Sums the energy that each event deposits in one of the STM crystals. Events with no deposit are stored with zero energy, so that the efficiency can be normalized
 // Original author: Pawel Plesniak
 
 // stdlib includes
@@ -17,6 +17,7 @@
 
 // fhicl includes
 #include "canvas/Utilities/InputTag.h"
+#include "fhiclcpp/types/Atom.h"
 
 // message handling
 #include "messagefacility/MessageLogger/MessageLogger.h"
@@ -34,7 +35,9 @@ namespace mu2e {
       public:
             using Name=fhicl::Name;
             using Comment=fhicl::Comment;
-            struct Config {};
+            struct Config {
+                fhicl::Atom<std::string> detector{Name("Detector"), Comment("Crystal to use, \"HPGe\" or \"LaBr\"")};
+            };
             using Parameters=art::EDAnalyzer::Table<Config>;
             explicit DetectorEfficiency(const Parameters& pset);
             void analyze(art::Event const& event);
@@ -42,30 +45,31 @@ namespace mu2e {
       private:
             bool verbose = false;
             TNtuple* _nt = nullptr;
-            const unsigned long virtualdetectorId = 101;
+            std::string detector = "";
+            const double xBeamCentre = -3904.0; // The HPGe is at smaller x, the LaBr at larger x
             double E = 0.0;
             unsigned long acceptedSteps = 0, rejectedSteps = 0, countedEvents = 0;
     };
 
     DetectorEfficiency::DetectorEfficiency(const Parameters& config):
-        art::EDAnalyzer{config} {
+        art::EDAnalyzer{config},
+        detector(config().detector()) {
+            if (detector != "HPGe" && detector != "LaBr")
+                throw cet::exception("Configuration") << "Detector must be \"HPGe\" or \"LaBr\", not \"" << detector << "\"\n";
             art::ServiceHandle<art::TFileService> tfs;
             _nt = tfs->make<TNtuple>("nt", "Energy Deposit", "E");
         };
 
     void DetectorEfficiency::analyze(art::Event const& event) {
         countedEvents++;
-        art::Handle<StepPointMCCollection> StepPointMCs;
-        event.getByLabel("g4run:virtualdetector", StepPointMCs);
-        if (StepPointMCs->size() == 0)
-            throw cet::exception("DataError") << "Requested data not found";
+        auto const& StepPointMCs = *event.getValidHandle<StepPointMCCollection>("g4run:STMDet");
 
         // Collect the associated StepPointMC energy
         E = 0.0;
-        for (const StepPointMC &step : *StepPointMCs) {
-            if (step.virtualDetectorId() == virtualdetectorId) {
+        for (const StepPointMC &step : StepPointMCs) {
+            if ((step.position().x() < xBeamCentre) == (detector == "HPGe")) {
                 E += step.ionizingEdep();
-            acceptedSteps++;
+                acceptedSteps++;
             }
             else
                 rejectedSteps++;

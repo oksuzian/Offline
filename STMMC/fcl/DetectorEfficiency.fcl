@@ -32,11 +32,14 @@ physics: {
   analyzers : {
     EDep : {
       module_type : DetectorEfficiency
+      Detector : "HPGe"
     }
   }
 
   p1 : [generate, g4run]
   trigger_paths : [p1]
+  o1 : [EDep]
+  end_paths : [o1]
 }
 
 physics.producers.g4run.physics.physicsListName: "QGSP_BERT_EMZ"
