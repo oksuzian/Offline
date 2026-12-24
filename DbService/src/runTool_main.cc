@@ -65,6 +65,10 @@ int main(int argc, char** argv) {
     if (rc != 0) {
       return rc;
     }
+    if (!cli.positionals().empty()) {
+      std::cout << "Error: unexpected argument " << cli.positionals()[0] << "\n";
+      return 1;
+    }
 
     // Check for help (autohelp handles this, but we return after)
     if (cli.getBool("", "help")) {

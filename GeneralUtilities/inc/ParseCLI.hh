@@ -38,6 +38,10 @@ public:
                 bool required = false);
 
   // do not remove the command name in the first arg
+  // a switch with an argument is given as "-k value", "-k=value", "--key value" or "--key=value".
+  // An argument that starts with a dash needs the "=" form, unless it is a negative number.
+  // Words which are not switches: the first is the subcommand, if any were declared,
+  // all others go to positionals()
   int setArgs(int argc, char** argv);
 
   const std::string& subcommand() const { return _subcommand; }
@@ -58,6 +62,7 @@ public:
 private:
   static constexpr size_t BADIND{9999};
   size_t findItem(const std::string& subcommand, const std::string& name) const;
+  bool hasSubcommands() const; // true if any subcommand was declared, besides the blank one
   int autohelp() const;
 
   std::string _helpstr;

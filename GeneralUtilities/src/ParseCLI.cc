@@ -1,7 +1,20 @@
 #include "Offline/GeneralUtilities/inc/ParseCLI.hh"
+#include <cctype>
+#include <cstdlib>
 #include <span>
 
 using namespace mu2e;
+
+namespace {
+// true for words like -5, -12 or -.5e3, which are a value and not a set of switches
+bool isNegativeNumber(const std::string& word) {
+  if (word.size() < 2 || word[0] != '-' || !(std::isdigit(word[1]) || word[1] == '.'))
+    return false;
+  char* end = nullptr;
+  std::strtod(word.c_str(), &end);
+  return *end == '\0';
+}
+} // namespace
 
 /*********************************************************/
 int ParseCLI::addSubcommand(const std::string& subcommand, const std::string& helpstr) {
@@ -86,7 +99,14 @@ void ParseCLI::print() {
 
 /*********************************************************/
 int ParseCLI::setArgs(int argc, char** argv) {
-  StringVec a0, a1, aa;
+  StringVec a0;
+  struct word {
+    std::string text;
+    bool hasValue{false}; // the switch was given as --key=value
+    std::string value{};
+    bool isNumber{false}; // a negative number, can be the argument of the switch before it
+  };
+  std::vector<word> a1;
 
   if (_autohelp) { // create help switches
     for (const auto& ss : _subs)
@@ -106,32 +126,29 @@ int ParseCLI::setArgs(int argc, char** argv) {
   }
 
   // loop over a0 and expand args as needed into words in a1
-  // "-ab=value" into "-a -b value" and --key=value into "--key value"
+  // "-ab" into "-a -b". In "-k=value" and "--key=value" the value stays with its switch,
+  // so it can start with a dash
   for (const auto& a : a0) {
     if (a[0] == '-') {
-      // split -k=value or --key=value into two words
       size_t ie = a.find('=');
-      std::string p1, p2;
-      if (ie != std::string::npos) {
-        p1 = a.substr(0, ie);
-        p2 = a.substr(ie + 1);
-      } else {
-        p1 = a;
-      }
-      if (p1.size() > 1 && p1[1] != '-') { // if -k, not --key
+      std::string p1 = a.substr(0, ie);
+      if (p1.size() > 1 && p1[1] != '-' && !isNegativeNumber(p1)) { // if -k, not --key
         // splits -abc into -a -b -c
         for (size_t i = 1; i < p1.size(); i++) {
           std::string ss = "-" + std::string(1, p1[i]);
-          a1.emplace_back(ss); // save -a
+          a1.push_back({ss}); // save -a
         }
       } else {
-        a1.emplace_back(p1); // save --key
+        a1.push_back({p1}); // save --key
+        a1.back().isNumber = isNegativeNumber(a);
       }
-      if (p2.size() > 0)
-        a1.emplace_back(p2); // save value from -k=value
+      if (ie != std::string::npos) { // save value from -k=value
+        a1.back().hasValue = true;
+        a1.back().value = a.substr(ie + 1);
+      }
     } else {
       // this is word that doesn't begin with "-", save it
-      a1.emplace_back(a);
+      a1.push_back({a});
     }
   }
 
@@ -139,7 +156,7 @@ int ParseCLI::setArgs(int argc, char** argv) {
   if (_verbose) {
     std::cout << "start parsed words:\n";
     for (const auto& a : a1) {
-      std::cout << "  " << a << "\n";
+      std::cout << "  " << a.text << (a.hasValue ? "=" + a.value : "") << "\n";
     }
     std::cout << "end parsed words\n";
   }
@@ -148,12 +165,12 @@ int ParseCLI::setArgs(int argc, char** argv) {
   // put results in _items.values
   size_t i = 0;
   while (i < a1.size()) {
-    std::string a = a1[i];
+    std::string a = a1[i].text;
     if (_verbose)
       std::cout << "processing : " << a << "\n";
     if (a[0] != '-') {
       // if first non-switch then it is the subcommand, else a positional arg
-      if (_subcommand.empty()) {
+      if (_subcommand.empty() && hasSubcommands()) {
         if (_verbose)
           std::cout << "found subcommand : " << a << "\n";
 
@@ -204,18 +221,30 @@ int ParseCLI::setArgs(int argc, char** argv) {
         return 1;
       } else {
         item& vitem = _items[iit]; // valid item
-        if (vitem.args) {          // if arg expected
+        if (a1[i].hasValue) { // --key=value
+          if (!vitem.args) {
+            std::cout << "Error: switch " << a << " does not take an argument\n";
+            return 1;
+          }
+          if (a1[i].value.empty()) {
+            std::cout << "Error: switch " << a << " has an empty argument\n";
+            return 1;
+          }
+          if (_verbose)
+            std::cout << "switch \"" << a << "\" has arg \"" << a1[i].value << "\"\n";
+          vitem.values.emplace_back(a1[i].value);
+        } else if (vitem.args) { // if arg expected
           if (i >= (a1.size() - 1)) {
             std::cout << "Error: switch " << a << " does not have an argument\n";
             return 1;
           }
-          if (a1[i + 1][0] == '-') {
+          if (a1[i + 1].text[0] == '-' && !a1[i + 1].isNumber) {
             std::cout << "Error: switch " << a << " does not have an argument\n";
             return 1;
           }
           if (_verbose)
-            std::cout << "switch \"" << a << "\" has arg \"" << a1[i + 1] << "\"\n";
-          vitem.values.emplace_back(a1[i + 1]);
+            std::cout << "switch \"" << a << "\" has arg \"" << a1[i + 1].text << "\"\n";
+          vitem.values.emplace_back(a1[i + 1].text);
           i++;   // extra increment to go past arg
         } else { // does not expect an arg
           vitem.values.emplace_back("FOUND");
@@ -246,6 +275,15 @@ int ParseCLI::setArgs(int argc, char** argv) {
 }
 
 /*********************************************************/
+bool ParseCLI::hasSubcommands() const {
+  for (const auto& ss : _subs) {
+    if (!ss.subcommand.empty())
+      return true;
+  }
+  return false;
+}
+
+/*********************************************************/
 int ParseCLI::autohelp() const {
   if (!_autohelp)
     return 0;
@@ -257,8 +295,7 @@ int ParseCLI::autohelp() const {
   if (!need)
     return 0;
 
-  bool realSubs = ( _subs.size() > 1 ||
-                    ( _subs.size() == 1 &&  ! _subs[0].subcommand.empty() ) );
+  bool realSubs = hasSubcommands();
 
   std::cout << "\n";
   if (_subcommand.empty()) {
