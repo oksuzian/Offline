@@ -212,6 +212,9 @@ namespace mu2e {
     {
       std::string fdir;
       if(settings().fitDirection(fdir))fdir_ = fdir;
+      // the 2 directions imply opposite charges, so one of them always contradicts the PDG charge
+      if(usePDGCharge_ && fdir_ == TrkFitDirection::FitDirection::unknown)
+        throw cet::exception("CONFIG") << "mu2e::LoopHelixFit: UsePDGCharge requires FitDirection" << endl;
       // collection handling
       for(const auto& hseedtag : settings().modSettings().seedCollections()) { hseedCols_.emplace_back(consumes<HelixSeedCollection>(hseedtag)); }
       produces<KKTRKCOL>();
