@@ -90,31 +90,16 @@ namespace mu2e {
 
       //-------------Observable v Observable-------------
       TH2D* caloEH; //caloEnergy v nCaloHits
-      TH2D* cTCs; //nTimeClusters v nProtonTCs (from IntensityCalo Time Clusters)
       TH2D* hitsTC; //nTrackerHits v nCaloHits
       TH2D* hitsCAPHRIvCal; //nCaphriHits v nCalHits
       TH2D* hitsCAPHRIvTrker; //nCaphriHits v nTrackerHits
 
       //--------------Residual histograms: (nPOT predicted from Observable-nPOT)/(nPOT)--------------
       //naming scheme: resid_Observable
-      TH1D* resid_nCaloHits;
-      TH1D* resid_nCaloHitsD0;
-      TH1D* resid_nCaloHitsD1;
       TH1D* resid_caloEnergy;
-      TH1D* resid_nCaphriHits;
-      TH1D* resid_nTrackerHits;
-      TH1D* resid_nProtonsTZ;
-      TH1D* resid_nProtonsDF;
 
       //--------------nPOT v residual histograms:--------------
-      TH2D* nPOTvresid_nCaloHits;
-      TH2D* nPOTvresid_nCaloHitsD0;
-      TH2D* nPOTvresid_nCaloHitsD1;
       TH2D* nPOTvresid_caloEnergy;
-      TH2D* nPOTvresid_nCaphriHits;
-      TH2D* nPOTvresid_nTrackerHits;
-      TH2D* nPOTvresid_nProtonsTZ;
-      TH2D* nPOTvresid_nProtonsDF;
 
       //-------------Observable v Residual-------------
       TH2D* resid_caloEnergy_v_caloEnergy;
@@ -141,14 +126,7 @@ namespace mu2e {
       long long recoNPOT_caloE_;
 
       //-------------Residuals-------------
-      double resid_nCaloHits_;
-      double resid_nCaloHitsD0_;
-      double resid_nCaloHitsD1_;
       double resid_caloEnergy_;
-      double resid_nCaphriHits_;
-      double resid_nTrackerHits_;
-      double resid_nProtonsTZ_;
-      double resid_nProtonsDF_;
 
       //-------------Passed RecoNPOTFilter_module.cc-------------
       bool passed_;
@@ -166,14 +144,7 @@ namespace mu2e {
         nProtonsTZ_ = 0;
         nProtonsDF_ = 0;
         recoNPOT_caloE_ = 0;
-        resid_nCaloHits_ = 0;
-        resid_nCaloHitsD0_ = 0;
-        resid_nCaloHitsD1_ = 0;
         resid_caloEnergy_ = 0;
-        resid_nCaphriHits_ = 0;
-        resid_nTrackerHits_ = 0;
-        resid_nProtonsTZ_ = 0;
-        resid_nProtonsDF_ = 0;
         passed_ = 0;
       }
     };
@@ -303,31 +274,16 @@ namespace mu2e {
     //-------------Observable v Observable-------------
 
     Hist->caloEH                 = Dir->make<TH2D>("caloEH", "Calorimeter Energy vs the number of Calorimeter Hits; nCaloHits; E[MeV]", 100, 0.0, 1300, 100, 0.0, 7500);
-    Hist->cTCs                   = Dir->make<TH2D>("cTCs", "Number of Time Clusters vs Number of Time Clusters from Intensity Information; nProtonTCs from IntensityInfo; nTCs", 100, 0.0, 100, 100, 0.0, 100);
     Hist->hitsTC                 = Dir->make<TH2D>("hitsTC", "Number of Tracker Hits v number of Calorimeter Hits; nCaloHits; nTrackerHits", 100.0, 0.0, 1300, 20, 0.0, 7500);
     Hist->hitsCAPHRIvCal         = Dir->make<TH2D>("hitsCAPHRIvCal", "Number of CAPHRI Hits v Number of Calorimeter Hits; nCaloHits; nCAPHRIHits", 100, 0.0, 1300, 100, 0.0, 100);
     Hist->hitsCAPHRIvTrker       = Dir->make<TH2D>("hitsCAPHRIvTrker", "Number of CAPHRI Hits v Number of Tracker Hits; nTrackerHits; nCAPHRIHits", 100, 0.0, 7500, 100, 0.0, 100);
 
     //-------------1D Residuals-------------
-    Hist->resid_nCaloHits        = Dir->make<TH1D>("resid_nCaloHits"   , "Number of Calorimeter Hits residual;"                         , 100, -1., 1.);
-    Hist->resid_nCaloHitsD0      = Dir->make<TH1D>("resid_nCaloHitsD0" , "Number of Calorimeter Hits in Disk 0 residual;"               , 100, -1., 1.);
-    Hist->resid_nCaloHitsD1      = Dir->make<TH1D>("resid_nCaloHitsD1" , "Number of Calorimeter Hits in Disk 1 residual;"               , 100, -1., 1.);
     Hist->resid_caloEnergy       = Dir->make<TH1D>("resid_caloEnergy"  , "Calorimeter Energy residual;"                                 , 100, -1., 1.);
-    Hist->resid_nCaphriHits      = Dir->make<TH1D>("resid_nCaphriHits" , "Number of CAPHRI Hits residual;"                              , 100, -1., 1.);
-    Hist->resid_nTrackerHits     = Dir->make<TH1D>("resid_nTrackerHits", "Number of Tracker Hits from Intensity Information residual;"  , 100, -1., 1.);
-    Hist->resid_nProtonsTZ       = Dir->make<TH1D>("resid_nProtonsTZ"  , "Number of Proton Time Clusters from TZClusterFinder residual;", 100, -1., 1.);
-    Hist->resid_nProtonsDF       = Dir->make<TH1D>("resid_nProtonsDF"  , "Number of Proton Time Clusters from DeltaFinder residual;"    , 100, -1., 1.);
 
 
     //------------Residual v nPOT-------------
-    Hist->nPOTvresid_nCaloHits   = Dir->make<TH2D>("nPOTvresid_nCaloHits"   , "N(POT) vs Number of Calorimeter Hits residual;"                         , 100, -1., 1., 100, 0., 1e8);
-    Hist->nPOTvresid_nCaloHitsD0 = Dir->make<TH2D>("nPOTvresid_nCaloHitsD0" , "N(POT) vs Number of Calorimeter Hits in Disk 0 residual;"               , 100, -1., 1., 100, 0., 1e8);
-    Hist->nPOTvresid_nCaloHitsD1 = Dir->make<TH2D>("nPOTvresid_nCaloHitsD1" , "N(POT) vs Number of Calorimeter Hits in Disk 1 residual;"               , 100, -1., 1., 100, 0., 1e8);
-    Hist->nPOTvresid_caloEnergy  = Dir->make<TH2D>("nPOTvresid_caloEnergy"  , "N(POT) vs Calorimeter Energy residual;"                                 , 100, -1., 1., 100, 0., 1e8);
-    Hist->nPOTvresid_nCaphriHits = Dir->make<TH2D>("nPOTvresid_nCaphriHits" , "N(POT) vs Number of CAPHRI Hits residual;"                              , 100, -1., 1., 100, 0., 1e8);
-    Hist->nPOTvresid_nTrackerHits= Dir->make<TH2D>("nPOTvresid_nTrackerHits", "N(POT) vs Number of Tracker Hits from Intensity Information residual;"  , 100, -1., 1., 100, 0., 1e8);
-    Hist->nPOTvresid_nProtonsTZ  = Dir->make<TH2D>("nPOTvresid_nProtonsTZ"  , "N(POT) vs Number of Proton Time Clusters from TZClusterFinder residual;", 100, -1., 1., 100, 0., 1e8);
-    Hist->nPOTvresid_nProtonsDF  = Dir->make<TH2D>("nPOTvresid_nProtonsDF"  , "N(POT) vs Number of Proton Time Clusters from DeltaFinder residual;"    , 100, -1., 1., 100, 0., 1e8);
+    Hist->nPOTvresid_caloEnergy  = Dir->make<TH2D>("nPOTvresid_caloEnergy"  , "N(POT) vs Calorimeter Energy residual;"                                 , 100, -1., 1., 100, 0., max_pot);
 
     //-------------Residual v Observable------------
     Hist->resid_caloEnergy_v_caloEnergy = Dir->make<TH2D>("resid_caloEnergy_v_caloEnergy",
@@ -393,32 +349,17 @@ namespace mu2e {
     Hist->nPOTvnProtonsDF  ->Fill(_eventData.nProtonsDF_  , _eventData.nPOT_);
 
     //----------------Observable v Observable----------------
-    // Hist->caloEH->Fill(_eventData.nCaloHits_, _eventData.caloEnergy_);
-    // Hist->cTCs->Fill(_eventData.nProtonTCs_, _eventData.nClusters_);
-    // Hist->hitsTC->Fill(_eventData.nCaloHits_, _eventData.nTrackerHits_);
-    // Hist->hitsCAPHRIvCal->Fill(_eventData.nCaloHits_, _eventData.nCaphriHits_);
-    // Hist->hitsCAPHRIvTrker->Fill(_eventData.nTrackerHits_, _eventData.nCaphriHits_);
+    Hist->caloEH->Fill(_eventData.nCaloHits_, _eventData.caloEnergy_);
+    Hist->hitsTC->Fill(_eventData.nCaloHits_, _eventData.nTrackerHits_);
+    Hist->hitsCAPHRIvCal->Fill(_eventData.nCaloHits_, _eventData.nCaphriHits_);
+    Hist->hitsCAPHRIvTrker->Fill(_eventData.nTrackerHits_, _eventData.nCaphriHits_);
 
 
     //----------------1D Residual----------------
-    Hist->resid_nCaloHits   ->Fill(_eventData.resid_nCaloHits_   );
-    Hist->resid_nCaloHitsD0 ->Fill(_eventData.resid_nCaloHitsD0_ );
-    Hist->resid_nCaloHitsD1 ->Fill(_eventData.resid_nCaloHitsD1_ );
     Hist->resid_caloEnergy  ->Fill(_eventData.resid_caloEnergy_  );
-    Hist->resid_nCaphriHits ->Fill(_eventData.resid_nCaphriHits_ );
-    Hist->resid_nTrackerHits->Fill(_eventData.resid_nTrackerHits_);
-    Hist->resid_nProtonsTZ  ->Fill(_eventData.resid_nProtonsTZ_  );
-    Hist->resid_nProtonsDF  ->Fill(_eventData.resid_nProtonsDF_  );
 
     //----------------Residual v nPOT----------------
-    Hist->nPOTvresid_nCaloHits   ->Fill(_eventData.resid_nCaloHits_   , _eventData.nPOT_);
-    Hist->nPOTvresid_nCaloHitsD0 ->Fill(_eventData.resid_nCaloHitsD0_ , _eventData.nPOT_);
-    Hist->nPOTvresid_nCaloHitsD1 ->Fill(_eventData.resid_nCaloHitsD1_ , _eventData.nPOT_);
     Hist->nPOTvresid_caloEnergy  ->Fill(_eventData.resid_caloEnergy_  , _eventData.nPOT_);
-    Hist->nPOTvresid_nCaphriHits ->Fill(_eventData.resid_nCaphriHits_ , _eventData.nPOT_);
-    Hist->nPOTvresid_nTrackerHits->Fill(_eventData.resid_nTrackerHits_, _eventData.nPOT_);
-    Hist->nPOTvresid_nProtonsTZ  ->Fill(_eventData.resid_nProtonsTZ_  , _eventData.nPOT_);
-    Hist->nPOTvresid_nProtonsDF  ->Fill(_eventData.resid_nProtonsDF_  , _eventData.nPOT_);
 
     //----------------Residual v Observable----------------
     Hist->resid_caloEnergy_v_caloEnergy->Fill(_eventData.caloEnergy_, _eventData.resid_caloEnergy_);
