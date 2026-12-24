@@ -569,7 +569,8 @@ namespace mu2e {
         if(tracker.planeExists(plane.id())) {
           for(auto panel_p : plane.panels()){
             auto const& panel = *panel_p;
-            double zbuffer = 2*strawradius_*(1+maxDStraw_);
+            // include the change in z along the track from t0 to the edge of the tracker
+            double zbuffer = 2*strawradius_*(1+maxDStraw_) + rmax_*fabs(t0dir.Z())/t0dir.Rho();
             if (panel.origin().z() > t0pos.Z()+zbuffer || panel.origin().z() < t0pos.Z()-zbuffer){
               continue;
             }
