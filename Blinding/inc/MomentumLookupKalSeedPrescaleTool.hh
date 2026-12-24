@@ -40,7 +40,7 @@ namespace mu2e{
         };
         fhicl::Sequence<double> prescale{
           fhicl::Name("prescale"),
-          fhicl::Comment("Sequence containing the coordinates of lookup table")
+          fhicl::Comment("Sequence containing the coordinates of lookup table, each in [0, 1]")
         };
       };
 

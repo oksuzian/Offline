@@ -2,6 +2,13 @@
 // Interface for art tool to calculate a single-variable functional prescale
 // September 2024
 
+// stl
+#include <string>
+
+// cetlib_except
+#include "cetlib_except/exception.h"
+
+// mu2e
 #include "Offline/Blinding/inc/UnivariateLookupKalSeedPrescaleTool.hh"
 
 namespace mu2e{
@@ -9,6 +16,15 @@ namespace mu2e{
   // read in from GlobalConstantsService, or third-party
   // propagating from config is just ridiculous
   UnivariateLookupKalSeedPrescaleTool::UnivariateLookupKalSeedPrescaleTool(double xmin, double step_size, std::vector<double> coordinates){
+    // these are probabilities to keep a track
+    for (const auto& coordinate: coordinates){
+      if (!((0.0 <= coordinate) && (coordinate <= 1.0))){
+        std::string msg = "prescale table entry outside of [0, 1]: "
+                        + std::to_string(coordinate);
+        throw cet::exception("UnivariateLookupKalSeedPrescaleTool") << msg << std::endl;
+      }
+    }
+
     _xmin = xmin;
     _xmax = _xmin + step_size * coordinates.size();
     // can throw

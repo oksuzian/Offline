@@ -31,6 +31,7 @@ cet_make_library(
       src/KalSeedPrescaleTool.cc
       src/UnivariateLookupKalSeedPrescaleTool.cc
     LIBRARIES PUBLIC
+      cetlib_except::cetlib_except
       Offline::RecoDataProducts
       GMP::GMP 
 )
