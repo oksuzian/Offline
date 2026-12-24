@@ -3,6 +3,7 @@
 #include "Offline/DbTables/inc/DbTableCollection.hh"
 #include "Offline/DbTables/inc/DbTableFactory.hh"
 #include "Offline/DbTables/inc/DbUtil.hh"
+#include <boost/algorithm/string.hpp>
 #include <fstream>
 
 using namespace mu2e;
@@ -88,7 +89,8 @@ int OpenTool::commit(const std::string& filename, const DbIoV& iov,
       name + "'," + std::to_string(cid) + "," + std::to_string(iov.startRun()) +
       "," + std::to_string(iov.startSubrun()) + "," +
       std::to_string(iov.endRun()) + "," + std::to_string(iov.endSubrun()) +
-      ",'" + comment + "',CURRENT_TIMESTAMP,SESSION_USER);";
+      ",'" + boost::replace_all_copy(comment, "'", "''") +
+      "',CURRENT_TIMESTAMP,SESSION_USER);";
   commands.emplace_back(command);
 
   rc = _sql.transact(commands, results);
