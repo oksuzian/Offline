@@ -39,6 +39,7 @@
 #include "Offline/Mu2eG4/inc/Mu2eG4StepLimiterPhysicsConstructor.hh"
 #include "Offline/Mu2eG4/inc/Mu2eG4CustomizationPhysicsConstructor.hh"
 #include "Offline/Mu2eG4/inc/Mu2eG4BiasedRDPhysics.hh"
+#include "Offline/Mu2eG4/inc/toggleProcesses.hh"
 
 // CLHEP includes
 #include "CLHEP/Units/SystemOfUnits.h"
@@ -46,6 +47,8 @@
 // G4 includes
 #include "Geant4/G4PhysListFactory.hh"
 #include "Geant4/G4VUserPhysicsList.hh"
+#include "Geant4/G4VPhysicsConstructor.hh"
+#include "Geant4/G4BuilderType.hh"
 #include "Geant4/G4RadioactiveDecayPhysics.hh"
 #include "Geant4/G4ThermalNeutrons.hh"
 #include "Geant4/G4ErrorPhysicsList.hh"
@@ -60,6 +63,27 @@
 #endif
 
 using namespace std;
+
+namespace {
+
+  // The Mu2e processes that every list needs: the cut on the number of steps per track and the
+  // recording of the end of the track. Mu2eG4CustomizationPhysicsConstructor adds them, and more,
+  // to the full lists.
+  class UserProcessesConstructor : public G4VPhysicsConstructor {
+  public:
+    UserProcessesConstructor(const mu2e::Mu2eG4Config::Physics& phys,
+                             const mu2e::Mu2eG4Config::Debug& debug,
+                             const mu2e::Mu2eG4ResourceLimits& lim)
+      : G4VPhysicsConstructor("Mu2eUserProcesses", bUnknown), phys_(phys), debug_(debug), lim_(lim) {}
+    void ConstructParticle() override {}
+    void ConstructProcess() override { mu2e::addUserProcesses(phys_, debug_, lim_); }
+  private:
+    const mu2e::Mu2eG4Config::Physics& phys_;
+    const mu2e::Mu2eG4Config::Debug& debug_;
+    const mu2e::Mu2eG4ResourceLimits& lim_;
+  };
+
+}
 
 namespace mu2e{
 
@@ -92,17 +116,22 @@ namespace mu2e{
 
     // special cases
     if ( name  == "Minimal" ) {
-      return new Mu2eG4MinimalModularPhysicsList();
+      tmpPL = new Mu2eG4MinimalModularPhysicsList();
+      tmpPL->RegisterPhysics( new UserProcessesConstructor(phys, debug, lim) );
+      return tmpPL;
     }
 
     else if ( name  == "MinDEDX" ) {
-      return new Mu2eG4MinDEDXModularPhysicsList(); // limited EM Processes
+      tmpPL = new Mu2eG4MinDEDXModularPhysicsList(); // limited EM Processes
+      tmpPL->RegisterPhysics( new UserProcessesConstructor(phys, debug, lim) );
+      return tmpPL;
     }
 
     else if ( name  == "ErrorPhysicsList" ) {
       // rather special case of G4VUserPhysicsList for Track Error
       // Propagation, with special Energy Loss implementation
       // (see User's Guide: For Application Developers)
+      mf::LogWarning("Config") << "ResourceLimits.maxStepsPerTrack has no effect with physicsListName " << name;
       return new G4ErrorPhysicsList();
     }
 
