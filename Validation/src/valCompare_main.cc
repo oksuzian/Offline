@@ -189,7 +189,7 @@ int main(int argc, char** argv) {
     TValCompare pp;
     pp.SetVerbose(verbose);
     pp.SetFile1(argv[optind]);
-    pp.OneFile();
+    if (pp.OneFile() != 0) return 1;
     if (pdfFile) pp.SaveAs1(pdfFile, opt.c_str());
     if (webPage) pp.SaveAs1(webPage);
     return 0;
@@ -216,7 +216,7 @@ int main(int argc, char** argv) {
   pr.SetScale2(scale2);
   pr.SetMode(mode);
 
-  pp.Analyze();
+  if (pp.Analyze() != 0) return 1;
   if (qReport) pp.Report();
   if (qSummary) pp.Summary();
   if (qBrowse) pp.Display(opt.c_str());
