@@ -115,7 +115,7 @@ namespace mu2e {
     bool pass_maxr_cut = !maxr_cut_;
     bool pass_energy_cut = !energy_cut_;
     bool pass_momentum_cut = !momentum_cut_;
-    bool pass_pT_cut = !momentum_cut_;
+    bool pass_pT_cut = !pT_cut_;
     for(const auto& aParticle : *_SimCol){
       //  make momentum and position vectors
       GeomHandle<DetectorSystem> det;
