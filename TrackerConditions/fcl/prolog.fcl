@@ -96,7 +96,7 @@ StrawElectronics : {
   thresholdAnalogNoise : 3.5
   adcAnalogNoise : 0.9
   ADCLSB : 1.953125
-  maxADC : 1024
+  maxADC : 1023
   nADCPresamples : 5
   nADCPackets : 1
   ADCPeriod : 20.0
