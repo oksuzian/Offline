@@ -62,7 +62,7 @@ namespace mu2e {
       EnergyCalib = conf().EnergyCalib() ? *(conf().EnergyCalib()) : 1.0;
       art::ServiceHandle<art::TFileService> tfs;
       ttree = tfs->make<TTree>("ttree", "PH ttree");
-      ttree->Branch("time", &time, "time/i"); // ns
+      ttree->Branch("time", &time, "time/i"); // ADC clock ticks from the start of the waveform
       ttree->Branch("E", &E, "E/D"); // keV
     };
 
