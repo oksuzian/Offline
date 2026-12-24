@@ -192,22 +192,25 @@ namespace mu2e
         chcol_out->setSameParent(chcol_p);
         ComboHitCollection::SHIV shiv;
         chcol_out->reserve(chcol_p.size());
+        // without filtering, write every hit of the output level, also those not used by any input hit
+        if (!filter_) {
+          for (auto const& ch : chcol_p) chcol_out->push_back(ch);
+        }
         for(size_t ich=0; ich < nch; ++ich) {
           shiv.clear();
           StrawHitFlag const& flag = chfcol[ich];
           if (!filter_ || !flag.hasAnyProperty(bkgmsk_)) {
             if(&chcol_p == chcol.fillStrawHitIndices(ich, shiv, level_)){
               for(auto ishi : shiv ){
-                chcol_out->push_back(chcol_p[ishi]);
-                chcol_out->back()._flag.merge(flag);
+                if (filter_) chcol_out->push_back(chcol_p[ishi]);
+                ComboHit& ch = filter_ ? chcol_out->back() : chcol_out->at(ishi);
+                ch._flag.merge(flag);
               }
             }
             else
               throw cet::exception("RECO")<< "FlagBkgHits: inconsistent ComboHits" << std::endl;
           }
         }
-        if((! filter_) && chcol_out->size() != chcol_p.size())
-          throw cet::exception("RECO")<< "FlagBkgHits: inconsistent ComboHit output" << std::endl;
       }
     }
     event.put(std::move(chcol_out));
