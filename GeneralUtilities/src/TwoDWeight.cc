@@ -19,7 +19,7 @@ namespace mu2e {
     int ifail(0);
     SMAT cov = wt_.InverseFast(ifail);
     if(ifail != 0)throw std::invalid_argument( "Inversion Failure" );
-    auto pos = cov*wtpos_;
+    SVEC pos = cov*wtpos_; // not auto: that would be evaluated only after cov is changed below
     if(ivar>0.0){
       cov(0,0) -= ivar;
       cov(1,1) -= ivar;
