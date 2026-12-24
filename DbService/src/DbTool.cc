@@ -740,7 +740,10 @@ int mu2e::DbTool::printAdhoc() {
   DbReader::StringVec where;
   std::string order("create_time");
 
+  // rows can be added to ad-hoc tables, so the web cache may be out of date
+  _reader.setUseCache(false);
   rc = _reader.query(csv, select, table, where, order);
+  _reader.setUseCache(true);
   if (rc !=0) {
     std::cout << "ERROR - print-adhoc query failed " << std::endl;
     return 1;
