@@ -181,6 +181,9 @@ namespace mu2e {
       }
       else if (_refPointChoice == "UNDEFINED")
         _cosmicReferencePointInMu2e = Hep3Vector(0., 0, 0.);
+      else
+        throw cet::exception("CONFIG") << "CORSIKAEventGenerator: unknown refPointChoice \"" << _refPointChoice
+                                       << "\", use TRACKER, EXTMONFNAL, CALO or UNDEFINED\n";
 
       _diskInfoObtained = true;
     }
