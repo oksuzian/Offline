@@ -35,6 +35,10 @@ namespace mu2e{
     ProcessCode  code()    const { return _code; }
     ProcessCode  muCapCode() const { return _muCapCode; }
 
+    //  Did the recorder process fill the quantities below?
+    bool isRecorded() const { return _recorded; }
+    void setRecorded() { _recorded = true; }
+
     //  See more comments next to the data members
     //  Returns the normalized direction of the momentum
     const G4ThreeVector& GetMomentumDirection() const {return _momDirection;}
@@ -93,6 +97,7 @@ namespace mu2e{
     // quantities recorded by a Mu2e special recorder process before Geant4
     // post step doits acted
 
+    bool _recorded;
     G4ThreeVector _momDirection;
     G4double _kinEnergy;
     G4double _globalTime;

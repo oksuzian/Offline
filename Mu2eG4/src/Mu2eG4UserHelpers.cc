@@ -80,13 +80,13 @@ namespace mu2e {
     // global time at the point of interaction/decay
     double getEndGlobalTime(G4Track const* const trk) {
       auto const* uti = dynamic_cast<Mu2eG4UserTrackInformation*>(trk->GetUserInformation());
-      return (uti->GetGlobalTime() >= 0.) ? uti->GetGlobalTime() :
+      return uti->isRecorded() ? uti->GetGlobalTime() :
         trk->GetStep()->GetPreStepPoint()->GetGlobalTime();
     }
     // proper time at the point of interaction/decay
     double getEndProperTime(G4Track const* const trk) {
       auto const* uti = dynamic_cast<Mu2eG4UserTrackInformation*>(trk->GetUserInformation());
-      return (uti->GetProperTime() >= 0.) ? uti->GetProperTime() :
+      return uti->isRecorded() ? uti->GetProperTime() :
         trk->GetStep()->GetPreStepPoint()->GetProperTime();
     }
     // kinetic energy at the point of interaction/decay

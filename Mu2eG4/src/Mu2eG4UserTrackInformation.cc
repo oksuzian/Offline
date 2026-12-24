@@ -19,6 +19,7 @@ namespace mu2e{
     _forcedStop(false),
     _code(),
     _muCapCode(),
+    _recorded(false),
     _momDirection(),
     _kinEnergy(0.),
     _globalTime(-1.0),

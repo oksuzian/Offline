@@ -69,6 +69,7 @@ namespace mu2e{
     ti->SetGlobalTime(step.GetPostStepPoint()->GetGlobalTime());
     ti->SetProperTime(step.GetPostStepPoint()->GetProperTime());
     ti->SetPosition(step.GetPostStepPoint()->GetPosition());
+    ti->setRecorded();
 
     return pParticleChange; // return unchanged
 
