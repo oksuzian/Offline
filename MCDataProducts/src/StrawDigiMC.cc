@@ -17,8 +17,8 @@ namespace mu2e {
 
   // Default constructor is required for persistable classes
   StrawDigiMC::StrawDigiMC()
-    : _strawid(StrawId::_invalid)
-    , _provenance((DigiProvenance::Simulation))
+    : _strawid(StrawId::_invalid), _ctime{}, _wtime{}
+    , _provenance((DigiProvenance::Simulation)), _isnoise(false)
   {}
 
   StrawDigiMC::StrawDigiMC(StrawId sid, PA cpos, FA ctime, FA wetime, SGSPA sgs, DigiProvenance::enum_type provenance):
@@ -26,7 +26,8 @@ namespace mu2e {
     , _provenance(provenance), _isnoise(false)
   {}
 
-  StrawDigiMC::StrawDigiMC(StrawId sid, bool isnoise): _isnoise(isnoise){
+  StrawDigiMC::StrawDigiMC(StrawId sid, bool isnoise):
+    _strawid(sid), _ctime{}, _wtime{}, _isnoise(isnoise){
     if (!_isnoise){
       std::string msg = "Attempt to initialize empty StrawDigiMC not flagged as noise";
       throw cet::exception("StrawDigiMC") << msg << std::endl;
@@ -56,13 +57,14 @@ namespace mu2e {
 
   double StrawDigiMC::energySum() const {
     if(_sgspa[0] == _sgspa[1] )
-      return _sgspa[0]->ionizingEdep();
+      return triggerEnergySum(StrawEnd::cal);
     else
-      return _sgspa[0]->ionizingEdep() + _sgspa[1]->ionizingEdep();
+      return triggerEnergySum(StrawEnd::cal) + triggerEnergySum(StrawEnd::hv);
   }
 
   double StrawDigiMC::triggerEnergySum(StrawEnd strawend) const {
-    return _sgspa[strawend]->ionizingEdep();
+    // digis from data or noise have no StrawGasStep
+    return _sgspa[strawend].isNull() ? 0.0 : _sgspa[strawend]->ionizingEdep();
   }
 
   // Print the information found in this hit.
