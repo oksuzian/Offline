@@ -11,7 +11,7 @@
 
 using namespace mu2e;
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv) try {
   // Set up ParseCLI with brief help string
   // Detailed help is provided in each command's subcommand definition
   ParseCLI cli(R"(A program to read and write the goodrun database
@@ -206,4 +206,9 @@ int main(int argc, char** argv) {
   std::cout << tool.result() << std::flush;
 
   return 0;
+}
+catch (std::exception const& e) {
+  // for example a number that is not a number, or no database
+  std::cerr << e.what() << std::endl;
+  return 1;
 }
