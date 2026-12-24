@@ -286,8 +286,10 @@ bool mu2e::THMu2eCaloDisk::LoadMapFile(std::map<int, std::map<int, mu2e::channel
     if (fmap.eof())
       break;
 
+    // use the offline SiPM id: the PIN-diode crystal ids of the map are not offline ids,
+    // and the two diodes at one position have different ones
     output[board][channel] =
-        mu2e::channelInfo(board, channel, x, y, row, column, cryid, roid, type);
+        mu2e::channelInfo(board, channel, x, y, row, column, offid / 2, offid % 2, type);
   }
   fmap.close();
 
