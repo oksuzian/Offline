@@ -134,6 +134,9 @@ namespace mu2e
         combohits.push_back(chcol[panelHitIdxs[i]]);
       }
       tseed._status.clear(TrkFitFlag::helixOK);
+      // a LineFinder seed comes with hits and is marked as converged: this fit sets both itself
+      tseed._straw_chits = ComboHitCollection();
+      tseed._track.converged = false;
       bool init(false);
       if (!tseed._status.hasAllProperties(TrkFitFlag::circleInit)) {
         init = true;
