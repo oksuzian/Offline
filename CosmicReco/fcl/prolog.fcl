@@ -110,6 +110,7 @@ CosmicReco : { @table::CosmicReco
       DoDrift : true
       UseTime : false
       UseLineFinder : false
+      minNComboHits : 4
       CosmicTrackFit :{
          @table::CosmicReco.CosmicTrackFit
          minNComboHits : 4
