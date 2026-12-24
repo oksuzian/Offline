@@ -138,31 +138,25 @@ void TValHist2::Draw(Option_t* Opt) {
   opt1.ToLower();
   bool qLog = (opt1.Index("log") >= 0);
 
-  int color1 = kGray;
   int color2 = kRed + 1;
 
   double x;
   double xmax = 0.;
-  double xmin = 1.0e20;
   double xmnz = 1.0e20;  // min not counting 0, for log scales
 
   int nx = fHist1->GetNbinsX();
+  int ny = fHist1->GetNbinsY();
   double tot2 = fHist2->Integral();
   double scale2 = ((tot2 > 0.0 && fNorm2 > 0.0) ? fNorm2 / tot2 : 1.0);
-  for (int i = 1; i <= nx; i++) {
-    x = fHist1->GetBinContent(i);
-    if (x > xmax) xmax = x;
-    if (x < xmin) xmin = x;
-    if (x < xmnz && x > 0.0) xmnz = x;
-    x = scale2 * fHist2->GetBinContent(i);
-    if (x > xmax) xmax = x;
-    if (x < xmin) xmin = x;
-    if (x < xmnz && x > 0.0) xmnz = x;
-    x = scale2 * (fHist2->GetBinContent(i) + fHist2->GetBinError(i));
-    if (x > xmax) xmax = x;
-    x = scale2 * (fHist2->GetBinContent(i) - fHist2->GetBinError(i));
-    if (x < xmin) xmin = x;
-    if (x < xmnz && x > 0.0) xmnz = x;
+  for (int ix = 1; ix <= nx; ix++) {
+    for (int iy = 1; iy <= ny; iy++) {
+      x = fHist1->GetBinContent(ix, iy);
+      if (x > xmax) xmax = x;
+      if (x < xmnz && x > 0.0) xmnz = x;
+      x = scale2 * fHist2->GetBinContent(ix, iy);
+      if (x > xmax) xmax = x;
+      if (x < xmnz && x > 0.0) xmnz = x;
+    }
   }
 
   gStyle->SetOptStat(0);
@@ -173,31 +167,27 @@ void TValHist2::Draw(Option_t* Opt) {
     float xl = (xmnz < 1.0e19 ? xmnz : 0.1);
     fHist1->SetMaximum(xh * TMath::Power(xh / xl, 0.14));
     fHist1->SetMinimum(xl / TMath::Power(xh / xl, 0.05));
-    // if 2's min is 0, log scale will give an error, so set it up too
-    fHist2->SetMinimum(fHist1->GetMinimum());
   } else {
     float xh = (xmax > 1.0e-20 ? xmax : 1.0);
     fHist1->SetMaximum(xh * 1.14);
     fHist1->SetMinimum(0.0);
   }
+  // the same scale for both, so that equal contents look equal
+  fHist2->SetMaximum(fHist1->GetMaximum());
+  fHist2->SetMinimum(fHist1->GetMinimum());
 
-  fHist1->SetMarkerSize(fFontScale * 0.3);
-  fHist1->SetMarkerStyle(20);
-  fHist2->SetMarkerColor(color1);
-  fHist1->Draw();
+  // colored cells for the first histogram, open boxes on top for the second
+  fHist1->Draw("COL");
 
   if (qLog) {
-    gPad->SetLogx(1);
-    gPad->SetLogy(1);
+    gPad->SetLogz(1);
   } else {
-    gPad->SetLogx(0);
-    gPad->SetLogy(0);
+    gPad->SetLogz(0);
   }
+  gPad->SetLogy(0);
 
-  fHist2->SetMarkerSize(fFontScale * 0.3);
-  fHist2->SetMarkerStyle(20);
-  fHist2->SetMarkerColor(color2);
-  fHist2->Draw("SAME");
+  fHist2->SetLineColor(color2);
+  fHist2->Draw("BOX SAME");
 
   char tstring[200];
   int color;

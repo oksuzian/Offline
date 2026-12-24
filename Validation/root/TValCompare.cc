@@ -617,9 +617,11 @@ void TValCompare::SaveAs1(const char* filename, Option_t* option) const {
       gifFileLog = dir + gifNameLog;
       ccc->SaveAs(gifFile);
       if (qDoLog) {
-        gPad->SetLogy(1);
+        // the contents of a 2D histogram are on the z axis
+        bool q2D = hh->InheritsFrom("TH2");
+        q2D ? gPad->SetLogz(1) : gPad->SetLogy(1);
         ccc->SaveAs(gifFileLog);
-        gPad->SetLogy(0);
+        q2D ? gPad->SetLogz(0) : gPad->SetLogy(0);
       }
 
       inf << "<TR><TD>";
