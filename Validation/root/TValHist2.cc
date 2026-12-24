@@ -37,7 +37,8 @@ Int_t TValHist2::Analyze(Option_t* Opt) {
     return fStatus;
   }
 
-  if (fHist1->GetNbinsX() <= 0 || fHist1->GetNbinsX() != fHist2->GetNbinsX()) {
+  if (fHist1->GetNbinsX() <= 0 || fHist1->GetNbinsX() != fHist2->GetNbinsX() ||
+      fHist1->GetNbinsY() != fHist2->GetNbinsY()) {
     return fStatus;
   }
 
