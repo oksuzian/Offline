@@ -161,9 +161,16 @@ namespace mu2e {
       , nt_(0)
       , tau_(0.0)
   {
+    if(!writeVDHit_ && !writeParticleState_ && !writeProperTime_) {
+      throw cet::exception("BADCONFIG") << "StepPointMCDumper: no output, set at least one of "
+        << "writeVDHit, writeParticleState or writeProperTime to true\n";
+    }
     if(writeProperTime_) {
-      pset().tauCollections(tauHitCollections_);
-      pset().decayOffCodes(decayOffCodes_);
+      // a missing list would silently give a wrong proper time, an empty list is a choice
+      if(!pset().tauCollections(tauHitCollections_) || !pset().decayOffCodes(decayOffCodes_)) {
+        throw cet::exception("BADCONFIG") << "StepPointMCDumper: writeProperTime needs both "
+          << "tauHitCollections and decayOffPDGCodes, use [] for none\n";
+      }
       // must sort to use binary_search in SimParticleGetTau
       std::sort(decayOffCodes_.begin(), decayOffCodes_.end());
     }
