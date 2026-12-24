@@ -24,8 +24,9 @@ namespace mu2e {
         _targetBoxZmin(conf.targetBoxZmin()), // mm
         _targetBoxZmax(conf.targetBoxZmax()),  // mm
         _engine(seed),
-        _randFlatX(_engine, -(_targetBoxXmax-_targetBoxXmin+_showerAreaExtension)/2, +(_targetBoxXmax-_targetBoxXmin+_showerAreaExtension)/2),
-        _randFlatZ(_engine, -(_targetBoxZmax-_targetBoxZmin+_showerAreaExtension)/2, +(_targetBoxZmax-_targetBoxZmin+_showerAreaExtension)/2)
+        // The shower core has to be spread over the full area that the particles are wrapped into
+        _randFlatX(_engine, -(_targetBoxXmax-_targetBoxXmin+2*_showerAreaExtension)/2, +(_targetBoxXmax-_targetBoxXmin+2*_showerAreaExtension)/2),
+        _randFlatZ(_engine, -(_targetBoxZmax-_targetBoxZmin+2*_showerAreaExtension)/2, +(_targetBoxZmax-_targetBoxZmin+2*_showerAreaExtension)/2)
   {
   }
 
