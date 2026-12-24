@@ -364,7 +364,7 @@ namespace mu2e {
     using namespace boost::accumulators;
     accumulator_set<double, stats<tag::mean, tag::variance> > acc_data_without_peaks;
     // Remove peaks so that we can calculate the baseline of the averaged data
-    while (i < nADCs){
+    while (i + 1 < nADCs){
       gradient = averaged_data[i + 1] - averaged_data[i];
       if(gradient < thresholdgrad) // if the gradient is too sharp (i.e. we have hit a peak)
         i += (M + 2 * L); // jump ahead a little bit

@@ -261,7 +261,7 @@ namespace mu2e {
       if (makeTTreeGradients) {
         for (i = 0; i < nADCs; i++) {
           ADC = ADCs[i];
-          j = i > nGradients ? nGradients : i;
+          j = i < nGradients ? i : nGradients - 1;
           gradient = gradients[j];
           averagedGradient = avGradients[j];
           ttree->Fill();
