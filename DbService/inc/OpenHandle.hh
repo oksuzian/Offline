@@ -6,6 +6,7 @@
 
 #include "Offline/DbService/inc/OpenTool.hh"
 #include "Offline/DbTables/inc/DbIoV.hh"
+#include <memory>
 #include <string>
 
 namespace mu2e {
@@ -40,7 +41,7 @@ class OpenHandle {
 
   DbIoV _iov;
   int _cid;
-  T::ptr_t _table;
+  std::shared_ptr<T> _table;
 };
 
 }  // namespace mu2e
