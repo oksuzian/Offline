@@ -20,7 +20,7 @@ namespace mu2e
     struct PulseInfo
     {
       art::Ptr<SimParticle>  _simParticle;
-      double                 _energyDeposited;
+      double                 _energyDeposited{0};
       PulseInfo() {}
       PulseInfo(const art::Ptr<SimParticle> &simParticle, double energyDeposited) :
                 _simParticle(simParticle), _energyDeposited(energyDeposited) {}
@@ -48,13 +48,13 @@ namespace mu2e
 
     private:
 
-    bool                   _hasMCInfo;
+    bool                   _hasMCInfo{false};
     std::vector<PulseInfo> _pulses;
     art::Ptr<SimParticle>  _mostLikelySimParticle;
-    double                 _totalEnergyDeposited;
-    double                 _earliestHitTime;
+    double                 _totalEnergyDeposited{0};
+    double                 _earliestHitTime{0};
     CLHEP::Hep3Vector      _earliestHitPos;
-    double                 _avgHitTime;
+    double                 _avgHitTime{0};
     CLHEP::Hep3Vector      _avgHitPos;
   };
   typedef std::vector<mu2e::CrvCoincidenceClusterMC> CrvCoincidenceClusterMCCollection;
