@@ -36,11 +36,13 @@ cet_build_plugin(HPGeWaveformsFromStepPointMCs art::module
     LIBRARIES REG
       art_root_io::TFileService_service
       Offline::DataProducts
+      Offline::GeometryService
       Offline::MCDataProducts
       Offline::Mu2eUtilities
       Offline::ProditionsService
       Offline::RecoDataProducts
       Offline::STMConditions
+      Offline::STMGeom
       Offline::GlobalConstantsService
 )
 

@@ -36,11 +36,13 @@
 
 // Offline includes
 // #include "Offline/DataProducts/inc/STMChannel.hh"
+#include "Offline/GeometryService/inc/GeomHandle.hh"
 #include "Offline/MCDataProducts/inc/StepPointMC.hh"
 // #include "Offline/Mu2eUtilities/inc/STMUtils.hh"
 // #include "Offline/ProditionsService/inc/ProditionsHandle.hh"
 #include "Offline/RecoDataProducts/inc/STMWaveformDigi.hh"
 // #include "Offline/STMConditions/inc/STMEnergyCalib.hh"
+#include "Offline/STMGeom/inc/STM.hh"
 
 // ROOT includes
 #include "art_root_io/TFileService.h"
@@ -71,6 +73,7 @@ namespace mu2e {
   private:
     void produce(art::Event& event) override;
     void beginJob();
+    void beginRun(art::Run& run) override;
     void depositCharge(const StepPointMC& step);
     void decayCharge();
     void addNoise();
@@ -103,28 +106,26 @@ namespace mu2e {
     const int16_t ADCMax = static_cast<int16_t>((-1 * std::pow(2, 15)) + 1);                                    // Maximum ADC value, power is 15 not 16 as using int16_t not uint16_t
     double ADC = 0;                                                                                             // iterator variable
 
-    // Define Ge crystal properties [mm]
-    const double crystalCentreX = -3973.81;                                                                     // Crystal centre x position [mm]
-    const double crystalCentreY = 0;                                                                            // Crystal centre y position [mm]
-    const double crystalCentreZ = 40699.1;                                                                      // Crystal centre z position [mm]
-    CLHEP::Hep3Vector crystalCentrePosition;                                                                    // Crystal centre position vector
-    // TODO - want to initialize hpgeEndcapCenterPosition and holeHemisphereCenter as consts here, but errors thrown
+    // Ge crystal properties [mm], taken from the geometry in beginRun
+    CLHEP::Hep3Vector crystalCentrePosition;                                                                    // Crystal centre position in Mu2e coordinates
+    CLHEP::HepRotation crystalRotation;                                                                         // Rotation from the Mu2e axes to the crystal axes, where the crystal axis is +z
     CLHEP::Hep3Vector hitPosition;
-    const double crystalL = 78.5;                                                                               // Crystal length [mm]
-    const double crystalR = 36.05;                                                                              // Crystal radius [mm]
-    const double crystalHoleL = 64.7;                                                                           // Crystal hole length not including the hemisphere [mm]
-    const double crystalHoleR = 5.25;                                                                           // Crystal hole radius [mm]
-    const double crystalHoleZStart = crystalL - crystalHoleL;                                                   // Starting z position of the crystal hole not including the hemisphere [mm]
-    const double crystalDirectionGradientCutoff = -crystalHoleZStart/crystalR;                                  // Defines a cone under which points travel to the endcap and not the curved cylinder surface
+    double crystalL = 0;                                                                                        // Crystal length [mm]
+    double crystalR = 0;                                                                                        // Crystal radius [mm]
+    double crystalHoleL = 0;                                                                                    // Crystal hole length not including the hemisphere [mm]
+    double crystalHoleR = 0;                                                                                    // Crystal hole radius [mm]
+    double crystalHoleBottomR = 0;                                                                              // Radius of the hemisphere at the end of the crystal hole [mm]
+    double crystalHoleZStart = 0;                                                                               // Starting z position of the crystal hole not including the hemisphere [mm]
+    double crystalDirectionGradientCutoff = 0;                                                                  // Defines a cone under which points travel to the endcap and not the curved cylinder surface
     const double stepPositionTolerance = 0.1;                                                                   // Adjusts for resolution of applying rotation
-    const double maxR = crystalR + stepPositionTolerance;                                                       // Crystal radius including tolderance
-    const double maxZ = crystalL + stepPositionTolerance;                                                       // Crystal z including tolerance
+    double maxR = 0;                                                                                            // Crystal radius including tolderance
+    double maxZ = 0;                                                                                            // Crystal z including tolerance
 
     // Modelling variables
     double hitR = 0;                                                                                            // Hit radial distance [mm]
     double hitZ = 0;                                                                                            // Hit axial distance [mm]
     double R0 = 0;                                                                                              // Hit radial position [mm]
-    const double R1 = crystalHoleR;                                                                             // Distance travelled by electrons [mm]
+    double R1 = 0;                                                                                              // Distance travelled by electrons [mm]
     double R2 = 0;                                                                                              // Distance travelled by holes [mm]
 
     double trigFactor = 0;                                                                                      // Dimensionless constant used for caluclating distance
@@ -174,7 +175,6 @@ namespace mu2e {
         if (defaultMicrospillBufferLengthCount < 2)
           throw cet::exception("RANGE", "defaultMicrospillBufferLengthCount has to be more than 1\n");
 
-        crystalCentrePosition.set(crystalCentreX, crystalCentreY, crystalCentreZ);
         tADC = 1e3/fADC; // 1e3 converts [us] to [ns] as fADC is in [MHz]
 
         // Assign optional variables
@@ -245,6 +245,36 @@ namespace mu2e {
       std::cout << std::left << "\t\t" << std::setw(60) << "Energy range [keV]"                   << "[0, " << -1*ADCMax * ADCToEnergy << "]" << std::endl;
       std::cout << std::endl; // buffer line
     };
+  };
+
+  void HPGeWaveformsFromStepPointMCs::beginRun(art::Run&) {
+    STM const& stm = *GeomHandle<STM>();
+    HPGeDetector const& hpge = *stm.getHPGeDetectorPtr();
+    if (!hpge.build())
+      throw cet::exception("GEOM") << "The HPGe detector is not built in this geometry\n";
+
+    crystalL = hpge.CrystalL();
+    crystalR = hpge.CrystalR();
+    crystalHoleL = hpge.HoleL();
+    crystalHoleR = hpge.HoleR();
+    crystalHoleBottomR = hpge.HoleBottomR();
+    crystalHoleZStart = crystalL - crystalHoleL;
+    crystalDirectionGradientCutoff = -crystalHoleZStart/crystalR;
+    maxR = crystalR + stepPositionTolerance;
+    maxZ = crystalL + stepPositionTolerance;
+
+    // Place the crystal as in constructSTM.cc: along the detector axis from the centre of the front window, which is
+    // positioned from the front of the SSC support and the back of the front shielding
+    STM_SSC const& ssc = *stm.getSTM_SSCPtr();
+    BackShielding const& back = *stm.getBackShieldingPtr();
+    const CLHEP::Hep3Vector shieldingRef = ssc.originInMu2e() - CLHEP::Hep3Vector(0, 0, ssc.Wdepth_f()/2 + back.BPThick() + back.STMShieldingPipeGap());
+    const double frontShieldingBack = stm.handstacked() ? stm.getFrontShieldingRightPtr()->backZ() : stm.getFrontShieldingPtr()->Front_Thickness() + ssc.ZGap();
+    const CLHEP::Hep3Vector window = shieldingRef + CLHEP::Hep3Vector(-ssc.offset_Spot() + hpge.offsetX_HPGe(), hpge.offsetY_HPGe(), frontShieldingBack + hpge.Z_HPGe());
+    crystalRotation = hpge.rotation();
+    const CLHEP::Hep3Vector axis = crystalRotation.inverse() * CLHEP::Hep3Vector(0, 0, 1);
+    crystalCentrePosition = window + (hpge.WindowD() + hpge.AirD() + hpge.Capsule_Mylarthick() + hpge.Capsule_Windowthick() + crystalL/2) * axis;
+    if (verbosityLevel)
+      std::cout << "STM HPGe crystal centre in Mu2e coordinates [mm]: " << crystalCentrePosition << std::endl;
   };
 
   void HPGeWaveformsFromStepPointMCs::produce(art::Event& event) {
@@ -342,7 +372,7 @@ namespace mu2e {
     // Shift the position to a local cylindrical co-ordinate system with the center of the crystal at the origin
     hitPosition -= crystalCentrePosition;
     // Rotate the cylinder for the axis to point in the +z direction
-    hitPosition.rotateY(45.0*CLHEP::degree);
+    hitPosition *= crystalRotation;
     // Shift the crystal so the front of the crystal is the start
     hitPosition.setZ(hitPosition.z() + (crystalL/2));
 
@@ -365,6 +395,7 @@ namespace mu2e {
       holeTravelDistance = crystalR + stepPositionTolerance - hitR;
       // Define variables for charge buildup time
       R0 = hitR;
+      R1 = crystalHoleR;
       R2 = crystalR + stepPositionTolerance * 2;
     }
     else { // Volume is a sphere
@@ -375,7 +406,8 @@ namespace mu2e {
       hitZ = hitPosition.z();
       R0 = hitPosition.mag();
       // Electrons travel to the surface of the hole hemisphere
-      electronTravelDistance = R0 + stepPositionTolerance - crystalHoleR;
+      R1 = crystalHoleBottomR;
+      electronTravelDistance = R0 + stepPositionTolerance - R1;
 
       // Hole motion is dependent on the position - either travelling to the curved crystal surface or the front of the crystal
       // Note - hole motion is modelled to always be radial. Required as field here is effectively radial.
@@ -387,7 +419,7 @@ namespace mu2e {
         trigFactor = -hitZ / R0; // trigFactor is positive solution by construction
         holeTravelDistance = (crystalHoleZStart / trigFactor) - R0 + stepPositionTolerance;
       };
-      R2 = electronTravelDistance + holeTravelDistance + crystalHoleR + stepPositionTolerance * 2;
+      R2 = electronTravelDistance + holeTravelDistance + R1 + stepPositionTolerance * 2;
     };
 
     if (holeTravelDistance < 0 || electronTravelDistance < 0)
