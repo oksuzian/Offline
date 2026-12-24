@@ -25,7 +25,7 @@ services : {
     TFileService          : { fileName : "vdntuple.root" }
     RandomNumberGenerator : {defaultEngineKind: "MixMaxRng" }
 
-    GeometryService        : { inputFile      : "Production/JobConfig/common/geom_baseline.txt" }
+    GeometryService        : { @table::Services.Core.GeometryService inputFile : "Production/JobConfig/common/geom_baseline.txt" }
     GlobalConstantsService : { inputFile      : "Offline/GlobalConstantsService/data/globalConstants_01.txt" }
     Mu2eG4Helper           : { }
     SeedService            : @local::automaticSeeds
@@ -70,7 +70,7 @@ physics.analyzers.readvd.timeCut          : 0
 // Save only particles with p>minMomentum (MeV/c) in the main ntuple
 physics.analyzers.readvd.minMomentum             : 90
 // Drop listed types of particles in the time vd ntuple
-physics.analyzers.readvd.tvdDropPDG       : [ n0 ]
+physics.analyzers.readvd.tvdDropPDG       : [ neutron ]
 physics.analyzers.readvd.maxPrint         : 10
 // Source of data. Using standard Art tags.
 physics.analyzers.readvd.simParticleColl  : "muonBeamFilter"

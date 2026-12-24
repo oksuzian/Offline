@@ -45,6 +45,6 @@ physics :
 }
 
 physics.analyzers.readvd.debugOutput : 0
-physics.analyzers.readvd.savePDG     : [e_minus, e_plus, mu_minus, mu_plus, gamma, pi0, pi_plus, pi_minus, K_plus, K_minus, n0, proton, anti_proton]
+physics.analyzers.readvd.savePDG     : [e_minus, e_plus, mu_minus, mu_plus, gamma, pi0, pi_plus, pi_minus, K_plus, K_minus, neutron, proton, anti_proton]
 physics.analyzers.readvd.maxPrint    : 10
 services.TFileService.fileName  : "vd_readback.root"
