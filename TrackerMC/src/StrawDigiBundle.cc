@@ -52,12 +52,13 @@ namespace mu2e{
     return rv;
   }
 
-  // interface for sorting into buckets of overlapping digitization windows
+  // interface for grouping digis with overlapping digitization windows; the
+  // dead time of a channel is counted from the later of its two straw ends
   const double StrawDigiBundle::time() const{
     const auto tdcs = _digi.TDC();
-    const auto ptr = std::min_element(tdcs.begin(), tdcs.end());
-    const auto first = *ptr;
-    const double rv = static_cast<double>(first);
+    const auto ptr = std::max_element(tdcs.begin(), tdcs.end());
+    const auto last = *ptr;
+    const double rv = static_cast<double>(last);
     return rv;
   }
 }

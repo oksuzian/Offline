@@ -21,7 +21,7 @@ namespace mu2e{
       const StrawDigiADCWaveform& GetStrawDigiADCWaveform() const;
       const StrawDigiMC& GetStrawDigiMC() const;
 
-      // interface for sorting into buckets of overlapping digitization windows
+      // interface for grouping digis with overlapping digitization windows
       const double time() const;
     protected:
       const StrawDigi _digi;

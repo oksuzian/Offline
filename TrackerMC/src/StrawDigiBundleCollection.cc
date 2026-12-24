@@ -4,7 +4,6 @@
 // Ed Callaghan, 2023
 
 #include "Offline/TrackerMC/inc/StrawDigiBundleCollection.hh"
-#include "Offline/TrackerMC/inc/TimeBasedBucket.hh"
 
 namespace mu2e{
   // forward size query to underlying container
@@ -151,13 +150,13 @@ namespace mu2e{
   }
 
   // auxiliary comparison to facilitate time-sorting
-  bool compare_tdcs(const StrawDigiBundle* lhs, const StrawDigiBundle* rhs){
-    bool rv = (lhs->GetStrawDigi().TDC() < rhs->GetStrawDigi().TDC());
+  bool compare_times(const StrawDigiBundle* lhs, const StrawDigiBundle* rhs){
+    bool rv = (lhs->time() < rhs->time());
     return rv;
   }
 
   void StrawDigiBundleCollection::ResolveCollisions(const StrawElectronics& conditions, StrawDigiBundleCollection& rv){
-    // identify time-overlapped chains: this is a 3 step process
+    // identify overlapping digis: this is a 3 step process
     // first, partition bundles according to StrawId
     std::map<StrawId, StrawDigiBundleCollection> unsorted_map;
     for (const auto& bundle: (*this)){
@@ -166,8 +165,7 @@ namespace mu2e{
       unsorted_map[id].Append(bundle);
     }
 
-    // next, (approximately) sort all subsets via time, to avoid
-    // pathological situations where timing buckets are misconstructed
+    // next, sort all subsets via time
     // we shamefully and begrudgingly do this indirectly via bare pointers
     std::map<StrawId, StrawDigiBundleCollection> bundles_map;
     for (const auto& pair: unsorted_map){
@@ -177,7 +175,7 @@ namespace mu2e{
       for (size_t i = 0 ; i < bundles.size() ; i++){
         sortable[i] = const_cast<StrawDigiBundle*>(&bundles[i]);
       }
-      std::sort(sortable.begin(), sortable.end(), compare_tdcs);
+      std::sort(sortable.begin(), sortable.end(), compare_times);
       StrawDigiBundleCollection sorted;
       for (size_t i = 0 ; i < bundles.size() ; i++){
         sorted.Append(*sortable[i]);
@@ -185,29 +183,20 @@ namespace mu2e{
       bundles_map.emplace(id, sorted);
     }
 
-    // then, filter each subset into buckets based on overlapping time windows
-    double window = conditions.deadTimeDigital() / conditions.tdcLSB();
-    std::map< StrawId, TimeBasedBuckets<StrawDigiBundle> > buckets_map;
+    // finally, resolve each digi and those which start in its dead time into
+    // one. The dead time restarts only at a digi which is kept, as it does
+    // when simulated signals are digitized
+    const double window = conditions.deadTimeDigital() / conditions.tdcLSB();
     for (const auto& pair: bundles_map){
-      const auto& id = pair.first;
       const auto& bundles = pair.second;
-      TimeBasedBuckets<StrawDigiBundle> buckets;
-      for (const auto& bundle: bundles){
-        buckets.Insert(bundle, window);
-      }
-      buckets_map.emplace(id, buckets);
-    }
-
-    // finally, recast each bucket as a regular container
-    // and resolve the set of degenerate digis into one
-    for (const auto& pair: buckets_map){
-      const auto& buckets = pair.second;
-      for (const auto& bucket: buckets){
-        StrawDigiBundleCollection bundles;
-        for (const auto& bundle: bucket){
-          bundles.Append(bundle);
-        }
-        this->ResolveCollision(bundles, rv);
+      size_t i = 0;
+      while (i < bundles.size()){
+        const double ready = bundles[i].time() + window;
+        StrawDigiBundleCollection collided;
+        do {
+          collided.Append(bundles[i++]);
+        } while (i < bundles.size() && bundles[i].time() < ready);
+        this->ResolveCollision(collided, rv);
       }
     }
   }
