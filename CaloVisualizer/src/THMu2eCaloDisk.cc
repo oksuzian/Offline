@@ -138,9 +138,9 @@ void mu2e::THMu2eCaloDiskBin::SetFormula(const char* formula) {
   SetChanged(true);
 }
 
-void mu2e::THMu2eCaloDiskBin::Merge(const mu2e::THMu2eCaloDiskBin* toMerge) {
-  this->fContentL += toMerge->fContentL;
-  this->fContentR += toMerge->fContentR;
+void mu2e::THMu2eCaloDiskBin::Merge(const mu2e::THMu2eCaloDiskBin* toMerge, Double_t c1) {
+  this->fContentL += c1 * toMerge->fContentL;
+  this->fContentR += c1 * toMerge->fContentR;
   Update();
   SetChanged(true);
 }
@@ -385,6 +385,26 @@ void mu2e::THMu2eCaloDisk::Scale(Double_t c1, Option_t* option) {
     this->SetBinContentL(-i - 1, c1 * this->GetBinContentL(-i - 1));
     this->SetBinContentR(-i - 1, c1 * this->GetBinContentR(-i - 1));
   }
+}
+
+Bool_t mu2e::THMu2eCaloDisk::Add(const TH1* h1, Double_t c1) {
+  auto toAdd = dynamic_cast<const THMu2eCaloDisk*>(h1);
+  if (toAdd == nullptr) {
+    Error("Add", "only another THMu2eCaloDisk can be added");
+    return kFALSE;
+  }
+  // The base class checks the binning and adds the statistics, but not the contents,
+  // because SetBinContent is not implemented here
+  if (!TH2Poly::Add(h1, c1))
+    return kFALSE;
+  for (int i = 0; i < GetNumberOfBins(); i++) {
+    ((THMu2eCaloDiskBin*)fBins->At(i))->Merge((const THMu2eCaloDiskBin*)toAdd->fBins->At(i), c1);
+  }
+  for (int i = 0; i < kNOverflow; i++) {
+    fOverflow[i] += c1 * toAdd->fOverflow[i];
+  }
+  SetBinContentChanged(kTRUE);
+  return kTRUE;
 }
 
 Double_t mu2e::THMu2eCaloDisk::GetBinContentL(Int_t bin) const {

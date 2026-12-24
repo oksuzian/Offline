@@ -65,7 +65,7 @@ public:
   void SetContentL(Double_t content);
   void SetContentR(Double_t content);
   void SetFormula(const char* formula);
-  void Merge(const THMu2eCaloDiskBin* toMerge);
+  void Merge(const THMu2eCaloDiskBin* toMerge, Double_t c1 = 1);
   void ClearStats();
   void ClearContent() {
     fContent = 0;
@@ -146,6 +146,15 @@ public:
   ~THMu2eCaloDisk() override {}
 
   void Scale(Double_t c1 = 1, Option_t* option = "") override;
+  Bool_t Add(const TH1* h1, Double_t c1 = 1) override; ///< Adds the left and right contents; also used by Merge
+  Bool_t Add(const TH1*, const TH1*, Double_t = 1, Double_t = 1) override { return NotSupported("Add(h1, h2)"); }
+  Bool_t Add(TF1*, Double_t = 1, Option_t* = "") override { return NotSupported("Add(f1)"); }
+  Bool_t Divide(TF1*, Double_t = 1) override { return NotSupported("Divide"); }
+  Bool_t Divide(const TH1*) override { return NotSupported("Divide"); }
+  Bool_t Divide(const TH1*, const TH1*, Double_t = 1, Double_t = 1, Option_t* = "") override { return NotSupported("Divide"); }
+  Bool_t Multiply(TF1*, Double_t = 1) override { return NotSupported("Multiply"); }
+  Bool_t Multiply(const TH1*) override { return NotSupported("Multiply"); }
+  Bool_t Multiply(const TH1*, const TH1*, Double_t = 1, Double_t = 1, Option_t* = "") override { return NotSupported("Multiply"); }
   Double_t GetBinContentL(Int_t bin) const;
   Double_t GetBinContentR(Int_t bin) const;
 
@@ -167,6 +176,10 @@ public:
 
 protected:
   THMu2eCaloDiskBin* CreateBin(TObject* poly) override;
+  Bool_t NotSupported(const char* method) const {
+    Error(method, "not supported by THMu2eCaloDisk, the histogram is unchanged");
+    return kFALSE;
+  }
 
   constexpr static float wcry = 34.3;
   constexpr static float xmin0 = -755;
