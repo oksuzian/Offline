@@ -308,9 +308,9 @@ int AgnosticHelixFinderDiag::fillTripletHistograms(TripletHists* Hist, const tri
   const float d23  = std::sqrt((trip.j.pos - trip.k.pos).Perp2());
   const float d13  = std::sqrt((trip.i.pos - trip.k.pos).Perp2());
 
-  const float phi1 = polyAtan2(trip.i.pos.x() - xC, trip.i.pos.y() - yC);
-  const float phi2 = polyAtan2(trip.j.pos.x() - xC, trip.j.pos.y() - yC);
-  const float phi3 = polyAtan2(trip.k.pos.x() - xC, trip.k.pos.y() - yC);
+  const float phi1 = polyAtan2(trip.i.pos.y() - yC, trip.i.pos.x() - xC);
+  const float phi2 = polyAtan2(trip.j.pos.y() - yC, trip.j.pos.x() - xC);
+  const float phi3 = polyAtan2(trip.k.pos.y() - yC, trip.k.pos.x() - xC);
   float dphi12 = phi1 - phi2;
   float dphi23 = phi2 - phi3;
   float dphi13 = phi1 - phi3;

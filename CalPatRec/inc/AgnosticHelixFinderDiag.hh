@@ -340,7 +340,7 @@ namespace mu2e {
       const float py  = info.hit_start_py_;
       const float pz  = info.hit_start_pz_;
       const float pt  = info.hit_start_pt_;
-      const float phi = polyAtan2(px, py) + charge*M_PI/2.;
+      const float phi = polyAtan2(py, px) + charge*M_PI/2.;
       r_1  = pt * MeVmm; // convert to mm
       xC_1 = x + charge*r_1*py/pt;
       yC_1 = y - charge*r_1*px/pt;
@@ -361,7 +361,7 @@ namespace mu2e {
       const float py  = info.hit_end_py_;
       const float pz  = info.hit_end_pz_;
       const float pt  = info.hit_end_pt_;
-      const float phi = polyAtan2(px, py) + charge*M_PI/2.;
+      const float phi = polyAtan2(py, px) + charge*M_PI/2.;
       r_2  = pt * MeVmm; // convert to mm
       xC_2 = x + charge*r_2*py/pt;
       yC_2 = y - charge*r_2*px/pt;
