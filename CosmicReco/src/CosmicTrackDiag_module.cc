@@ -408,7 +408,7 @@ namespace mu2e
           longdist = std::copysign(straw.halfLength(),longdist);
         }
         //double longres = srep.wpRes(sh.energyDep() * 1000., fabs(longdist));
-        double longres = srep.wpRes(sh.energyDep()*1000., sh.wireDist());
+        double longres = srep.wpRes(sh.energyDep()*1000., fabs(sh.wireDist()));
 
         //FIXME ignoring likelihood contribution from outside straw
         //llike += pow(longdist - sh.wireDist(), 2) / pow(longres, 2);

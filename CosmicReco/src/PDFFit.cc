@@ -324,7 +324,7 @@ double GaussianDriftFit::operator()(const std::vector<double>& x) const {
       longdist = std::copysign(straw.halfLength(),longdist);
     }
 //    double longres = srep.wpRes(this->shs[i].energyDep() * 1000., fabs(longdist));
-    double longres = srep.wpRes(this->shs[i].energyDep()*1000., this->shs[i].wireDist());
+    double longres = srep.wpRes(this->shs[i].energyDep()*1000., fabs(this->shs[i].wireDist()));
 
     llike += pow(longdist - this->shs[i].wireDist(), 2) / pow(longres, 2);
 
