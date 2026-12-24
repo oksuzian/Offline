@@ -18,6 +18,7 @@
 #include "art_root_io/TFileService.h"
 #include "artdaq-core-mu2e/Data/EventHeader.hh"
 #include "fhiclcpp/ParameterSet.h"
+#include "messagefacility/MessageLogger/MessageLogger.h"
 
 // Mu2e includes
 #include "Offline/RecoDataProducts/inc/IntensityInfoCalo.hh"
@@ -91,19 +92,26 @@ void LumiInfoAna::beginJob() {
   art::ServiceHandle<art::TFileService> tfs;
   art::TFileDirectory infoDir = tfs->mkdir("info");
 
-  _hNCaloHits     = infoDir.make<TH1F>("hNCaloHits", "N(Calorimeter hits);N(hits);Events", 100, 0., 1000.);
+  _hNCaloHits     = infoDir.make<TH1F>("hNCaloHits", "N(Calorimeter hits);N(hits);Events", 500, 0., 5000.);
   _hCaloEnergy    = infoDir.make<TH1F>("hCaloEnergy", "Calorimeter energy;Energy (MeV);Events", 100, 0., 6000.);
   _hCaphriEnergy  = infoDir.make<TH1F>("hCaphriEnergy", "CAPHRI energy;Energy (MeV);Events", 100, 0., 10.);
   _hNCaphriHits   = infoDir.make<TH1F>("hNCaphriHits", "N(CAPHRI hits);N(hits);Events", 100, 0., 100.);
   _hNTrackerHits  = infoDir.make<TH1F>("hNTrackerHits", "N(tracker hits);N(hits);Events", 100, 0., 10000.);
-  _hNTimeClusters = infoDir.make<TH1F>("hNTimeClusters", "N(time clusters), other instances;N(time clusters);Events", 100, 0., 100.);
-  _hNProtonTCs    = infoDir.make<TH1F>("hNProtonTCs", "N(proton time clusters);N(time clusters);Events", 100, 0., 100.);
-  _hNElectronTCs  = infoDir.make<TH1F>("hNElectronTCs", "N(electron time clusters);N(time clusters);Events", 100, 0., 100.);
+  _hNTimeClusters = infoDir.make<TH1F>("hNTimeClusters", "N(time clusters), other instances;N(time clusters);Events", 300, 0., 300.);
+  _hNProtonTCs    = infoDir.make<TH1F>("hNProtonTCs", "N(proton time clusters);N(time clusters);Events", 300, 0., 300.);
+  _hNElectronTCs  = infoDir.make<TH1F>("hNElectronTCs", "N(electron time clusters);N(time clusters);Events", 300, 0., 300.);
   _hSubRuns       = infoDir.make<TH1F>("hSubRuns", "Sub-Runs;Sub-Run;Events", 100, 0., 100.);
 }
 
 void LumiInfoAna::endJob() {
   std::cout << "LumiInfoAna::" << __func__ << ": Read information for an accumulated " << _nevents << " events\n";
+  // Each list has one entry per event, and the events are counted with the event headers
+  for(const auto& entry : _counter_by_object) {
+    if(entry.second != _nevents) {
+      mf::LogWarning("LumiInfoAna") << "Read " << entry.second << " " << entry.first << " entries but "
+                                    << _nevents << " event headers: the number of events is not reliable";
+    }
+  }
 }
 
 //--------------------------------------------------------------------------------
