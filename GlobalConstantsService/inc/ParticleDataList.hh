@@ -10,7 +10,7 @@
 // - aspects of the geant particle list
 // - aspects of DataProducts/inc/PDGCode.hh
 //
-// Units are standard units: proton_charge, MeV, and ns
+// Units are standard units: proton_charge and MeV, but seconds for the lifetime
 //
 // the text file columns and accessors are
 //  1) PDG ID
@@ -20,7 +20,7 @@
 //  4) alias - another common name that can be used to look up the particle
 //  5) charge (units of proton charge)
 //  6) mass (MeV)
-//  7) lifetime (ns)
+//  7) lifetime (seconds, not ns)
 //
 
 

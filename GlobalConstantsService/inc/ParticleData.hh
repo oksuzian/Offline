@@ -11,7 +11,7 @@
 //        this should be the same as  DataProducts/inc/PDGCode.hh
 //  - charge (units of proton charge)
 //  - mass (MeV)
-//  - lifetime (ns)
+//  - lifetime (seconds, not ns; see PhysicsParams::getParticleLifetime for ns)
 //
 
 #include <iostream>
