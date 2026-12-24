@@ -1,6 +1,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <mutex>
 
 #include "cetlib_except/exception.h"
 
@@ -68,6 +69,11 @@ namespace mu2e {
 
   const ParticleData& ParticleDataList::particle( int id ) const {
 
+    // Geant4 worker threads can ask at the same time, and an unknown nucleus
+    // is added below.  A reference to an entry stays valid when others are added.
+    static std::mutex listMutex;
+    std::lock_guard<std::mutex> lock(listMutex);
+
     auto it = _list.find(id);
     if( it != _list.end() ) {
       return it->second;
@@ -86,7 +92,7 @@ namespace mu2e {
 
     // the nuclear excitation level
     int exc = id%10;
-    double protonMass = particle(PDGCode::proton).mass();
+    double protonMass = _list.at(PDGCode::proton).mass();
     double mass = (pA+exc)*protonMass;
 
     std::ostringstream pName;
