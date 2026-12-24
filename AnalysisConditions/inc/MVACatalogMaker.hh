@@ -5,6 +5,8 @@
 // Makes the MVACatalog ProditionsEntitiy
 //
 
+#include <algorithm>
+
 #include "Offline/AnalysisConditions/inc/MVACatalog.hh"
 #include "Offline/AnalysisConfig/inc/MVACatalogConfig.hh"
 #include "Offline/DbTables/inc/MVAToolDb.hh"
@@ -49,16 +51,16 @@ namespace mu2e {
       auto ptr = fillEntries();
 
       // Change or add entries to the configuration before we create all the MVATools pointers
+      auto& mvaEntries = ptr->modifiableEntries();
       for (const auto& i_row : tqDb->rows()) {
-        for (auto& i_mvaEntry : ptr->modifiableEntries()) {
-          if (i_row.mvaname() == i_mvaEntry._trainName) {
-            i_mvaEntry._xmlFileName = i_row.xmlfilename();
-            i_mvaEntry._calibrated = i_row.calibrated();
-            break; // break from inner for loop since this entry alread exists
-          }
+        MVAEntry<T> entry(i_row.mvaname(), i_row.xmlfilename(), i_row.calibrated());
+        auto i_mvaEntry = std::find_if(mvaEntries.begin(), mvaEntries.end(),
+                                       [&entry](const auto& e) { return e._trainName == entry._trainName; });
+        if (i_mvaEntry != mvaEntries.end()) {
+          *i_mvaEntry = entry; // replace all of it, because the MVA tool reads the file it was made with
+        } else {
+          mvaEntries.push_back(entry);
         }
-        // if we get here, then we need to add a new entry
-        ptr->modifiableEntries().push_back(MVAEntry<T>(i_row.mvaname(), i_row.xmlfilename(), i_row.calibrated()));
       }
       initializeMVAs(ptr);
       return ptr;
