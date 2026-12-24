@@ -18,8 +18,9 @@ STM : {
     L : 200
     nsigma_cut : 9
     thresholdgrad : -0.3
-    defaultBaselineMean : -100
-    defaultBaselineSD : -100
+    # used only for a waveform without any baseline samples; in ADC counts after pedestal subtraction
+    defaultBaselineMean : 0
+    defaultBaselineSD : 12 # noise of one raw sample (HPGe, 0.32 mV); it is about 1.2 after the averaging
   }
   LaBr : {
     # zero-suppression parameters
@@ -34,8 +35,9 @@ STM : {
     L : 45
     nsigma_cut : 9
     thresholdgrad : -0.3
-    defaultBaselineMean : -100
-    defaultBaselineSD : -100
+    # used only for a waveform without any baseline samples; in ADC counts after pedestal subtraction
+    defaultBaselineMean : 0
+    defaultBaselineSD : 12 # noise of one raw HPGe sample, not measured for LaBr; it is about 7 after the averaging
   }
 }
 

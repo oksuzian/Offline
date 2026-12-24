@@ -157,6 +157,8 @@ namespace mu2e {
       produces<STMPHDigiCollectionMap>();
       if (M < L)
         throw cet::exception("Configuration", "L (" + std::to_string(L) + ") is greater than M (" + std::to_string(M) + "), reconfigure\n");
+      if (defaultBaselineSD < 0)
+        throw cet::exception("Configuration", "defaultBaselineSD (" + std::to_string(defaultBaselineSD) + ") is negative, reconfigure\n");
       verbosityLevel = conf().verbosityLevel() ? *(conf().verbosityLevel()) : 0;
       _xAxis = conf().xAxis() ? *(conf().xAxis()) : "";
       makeTTreePH = conf().makeTTreePH() ? *(conf().makeTTreePH()) : false;
