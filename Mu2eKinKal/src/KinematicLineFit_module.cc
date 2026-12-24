@@ -338,6 +338,7 @@ namespace mu2e {
             fitflag.merge(TrkFitFlag::KKLine);
             sampleFit(*kktrk);
             auto kkseed = kkfit_.createSeed(*kktrk,fitflag,*calo_h,*nominalTracker_h,*trackerstatus);
+            if(!save)kkseed._status.clear(TrkFitFlag::FitOK); // createSeed only knows if the fit is usable
             kkseedcol->push_back(kkseed);
             kkseedcol->back()._status.merge(TrkFitFlag::KKLine);
             // fill assns with the cosmic seed

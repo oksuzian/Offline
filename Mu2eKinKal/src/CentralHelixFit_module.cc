@@ -388,16 +388,13 @@ namespace mu2e {
           if((goodfit || saveall_) && ktrk->hasTraj()){
             TrkFitFlag fitflag;
             fitflag.merge(fitflag_);
-            if(goodfit)
-              fitflag.merge(TrkFitFlag::FitOK);
-            else
-              fitflag.clear(TrkFitFlag::FitOK);
             // flip the PDG particle assignment charge if required
             double t0charge = ktrk->fitTraj().nearestPiece(ktrk->fitTraj().t0()).charge();
             if(t0charge*PDGcharge_ < 0)ktrk->reverseCharge();
             // sample as requested: this may be redundant with extrapolation
             sampleFit(*ktrk);
             auto kkseed = kkfit_.createSeed(*ktrk,fitflag,*calo_h,*nominalTracker_h,*trackerstatus);
+            if(!goodfit)kkseed._status.clear(TrkFitFlag::FitOK); // createSeed only knows if the fit is usable
             kkseedcol->push_back(kkseed);
             ktrkcol->push_back(ktrk.release());
           }

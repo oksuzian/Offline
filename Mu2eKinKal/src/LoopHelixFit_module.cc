@@ -155,7 +155,7 @@ namespace mu2e {
       bool goodFit(KKTRK const& ktrk,KTRAJ const& seed) const;
       bool goodHelix(HelixSeed const& hseed) const;
       std::vector<TrkFitDirection::FitDirection> chooseHelixDir(HelixSeed const& hseed) const;
-      std::unique_ptr<KKTRK> fitTrack(art::Event& event, HelixSeed const& hseed, const TrkFitDirection fdir, const PDGCode::type fitpart);
+      std::unique_ptr<KKTRK> fitTrack(art::Event& event, HelixSeed const& hseed, const TrkFitDirection fdir, const PDGCode::type fitpart, bool& goodfit);
       void print_track_info(const KalSeed& kkseed, const KKTRK& ktrk) const;
 
       // data payload
@@ -310,7 +310,7 @@ namespace mu2e {
     return fitdirs;
   }
 
-  std::unique_ptr<KKTRK> LoopHelixFit::fitTrack(art::Event& event, HelixSeed const& hseed, const TrkFitDirection fdir, PDGCode::type fitpart) {
+  std::unique_ptr<KKTRK> LoopHelixFit::fitTrack(art::Event& event, HelixSeed const& hseed, const TrkFitDirection fdir, PDGCode::type fitpart, bool& goodfit) {
     // check the input
     if(fdir.fitDirection() != TrkFitDirection::FitDirection::downstream && fdir.fitDirection() != TrkFitDirection::FitDirection::upstream)
       throw cet::exception("RECO") << "mu2e::LoopHelixFit: Unknown helix propagation direction " << fdir.name();
@@ -378,7 +378,7 @@ namespace mu2e {
     if(!ktrk) // check that the track exists
       throw cet::exception("RECO")<<"mu2e::LoopHelixFit: Track fit was performed but no track is found\n";
 
-    auto goodfit = goodFit(*ktrk,seedtraj);
+    goodfit = goodFit(*ktrk,seedtraj);
     if(print_>0) printf("[LoopHelixFit::%s] Before extending the fit: goodFit = %o, fitcon = %.4f, nHits = %2lu, %lu calo-hits\n",
         __func__, goodfit, ktrk->fitStatus().chisq_.probability(), ktrk->strawHits().size(), ktrk->caloHits().size());
     // if we have an extension schedule, extend.
@@ -439,7 +439,8 @@ namespace mu2e {
         if(undefined_dir) ++nAmbiguous_;
         // fit each track hypothesis
         for(auto helix_dir : helix_dirs) {
-          auto ktrk = fitTrack(event, hseed,  TrkFitDirection(helix_dir), fpart_);
+          bool goodfit(false);
+          auto ktrk = fitTrack(event, hseed,  TrkFitDirection(helix_dir), fpart_, goodfit);
           if(!ktrk) continue; //ensure that the track exists
           if(muconfig_.schedule().size() > 0)kkfit_.metaUnbiasStrawHits(muconfig_,*ktrk);
           // extrapolate as required
@@ -454,6 +455,7 @@ namespace mu2e {
           kkfit_.sampleFit(*ktrk);
           // convert to seed output format
           auto kkseed = kkfit_.createSeed(*ktrk,fitflag,*calo_h,*nominalTracker_h,*trackerstatus);
+          if(!goodfit)kkseed._status.clear(TrkFitFlag::FitOK); // createSeed only knows if the fit is usable
           if(print_>0) print_track_info(kkseed, *ktrk);
           kkseedcol->push_back(kkseed);
           // fill assns with the helix seed
