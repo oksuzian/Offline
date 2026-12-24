@@ -641,7 +641,7 @@ namespace mu2e {
                   verbosity>0);
   }
 
-  void constructStand(VolumeInfo const& parent, const PTMStand* ptmStand, SimpleConfig const& _config) {
+  void constructStand(VolumeInfo const& parent, G4RotationMatrix const& parentRotation, const PTMStand* ptmStand, SimpleConfig const& _config) {
     // collect geomOptions
     const int verbosity = _config.getInt("PTM.verbosityLevel",1);
     const auto& geomOptions = art::ServiceHandle<GeometryService>()->geomOptions();
@@ -655,7 +655,9 @@ namespace mu2e {
 
     // top wedge
     G4Material *wedgeMaterial = findMaterialOrThrow(ptmStand->wedgeMaterialName());
-    G4ThreeVector wedgePositionInParent = ptmStand->topWedge()->getOffsetFromMu2eOrigin() - parent.centerInMu2e();
+    const G4ThreeVector wedgePositionInMu2e = ptmStand->topWedge()->getOffsetFromMu2eOrigin();
+    // positions inside the parent are given along the parent's own (rotated) axes
+    G4ThreeVector wedgePositionInParent = parentRotation * (wedgePositionInMu2e - parent.centerInMu2e());
     G4ExtrudedSolid *outerWedge = new G4ExtrudedSolid("PTMWedgeOuter",
                      ptmStand->topWedge()->getVertices(),
                      ptmStand->topWedge()->getYhalfThickness(),
@@ -710,7 +712,8 @@ namespace mu2e {
       finishNesting(columnInfo,
                     columnMaterial,
                     columnRotation,
-                    columnPosition - parent.centerInMu2e(),
+                    // the three columns are arranged around the wedge center along the parent's axes, like their rotations
+                    wedgePositionInParent + (columnPosition - wedgePositionInMu2e),
                     parent.logical,
                     columnCopyNum,
                     visible, // visible
@@ -773,7 +776,8 @@ namespace mu2e {
                );
 
     // the "mother" volume contains the PWCs, the PWC holder, and the handle for the RHS
-    G4ThreeVector motherPosition = ptmon->ptmHead()->originInMu2e() - mainPTMPositionMu2e;
+    // its position is given along the axes of the main volume, which is rotated
+    G4ThreeVector motherPosition = ptmon->rotationInMu2e() * (ptmon->ptmHead()->originInMu2e() - mainPTMPositionMu2e);
     // try making the rotation matrix object first, then doing the
     // main rotation, then un-rotating by whatever the parent's rotation is
     G4RotationMatrix* motherRotation;
@@ -808,7 +812,7 @@ namespace mu2e {
                           ptmon->ptmHead(),
                           _config);
 
-    constructStand(pTargetMonMain, ptmon->ptmStand(), _config);
+    constructStand(pTargetMonMain, ptmon->rotationInMu2e(), ptmon->ptmStand(), _config);
 
   } // constructWithBasicStand
 
