@@ -190,7 +190,7 @@ int main(int argc, char** argv) {
     pp.SetVerbose(verbose);
     pp.SetFile1(argv[optind]);
     pp.OneFile();
-    if (pdfFile) pp.SaveAs(pdfFile, opt.c_str());
+    if (pdfFile) pp.SaveAs1(pdfFile, opt.c_str());
     if (webPage) pp.SaveAs1(webPage);
     return 0;
   }

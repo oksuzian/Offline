@@ -566,8 +566,8 @@ void TValCompare::SaveAs1(const char* filename, Option_t* option) const {
         if (q22) ccc->Divide(2, 2);
       }
       ccc->cd(ind % clim + 1);
-      ccc->Update();
       hh->Draw();
+      ccc->Update();
       ind++;
     }
     // ccc->Destructor();
