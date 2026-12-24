@@ -20,6 +20,7 @@
 #include "art/Framework/Principal/Handle.h"
 #include "cetlib/map_vector.h"
 #include <Rtypes.h>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -80,24 +81,24 @@ namespace mu2e {
     float stepTime() const { return _time; }
     XYZVectorF const& clusterPosition() const { return _cpos; }
     XYZVectorF const& particleMomentum() const { return _mom; }
-    StrawHitIndex _sdmcindex; // index into the original StrawDigiMC collection
-    StrawHitIndex _spindex; // index into the associated SimPartStub of this DigiMC
+    StrawHitIndex _sdmcindex = 0; // index into the original StrawDigiMC collection
+    StrawHitIndex _spindex = std::numeric_limits<StrawHitIndex>::max(); // index into the associated SimPartStub of this DigiMC; the default is out of range, as 0 is the main particle
     StrawId _strawId; // the ID of the straw that was hit
     StrawEnd _earlyend; // end with the earliest MC true signal above threshold
-    float _energySum; // sum of all MC true energy deposited by trigger particles
-    float _time; // time of trigger StepPoint with time maps applied, wrapped to the beam
-    float _tdrift; // true drift time (from particle crossing to threshold-crossing signal reaching wire)
-    float _rdrift; // true drift radius, given the above (using single-cluster time-to-distance)
-    float _tprop; // signal propagation time of from the wire crossing point to the nearest end
+    float _energySum = 0; // sum of all MC true energy deposited by trigger particles
+    float _time = 0; // time of trigger StepPoint with time maps applied, wrapped to the beam
+    float _tdrift = 0; // true drift time (from particle crossing to threshold-crossing signal reaching wire)
+    float _rdrift = 0; // true drift radius, given the above (using single-cluster time-to-distance)
+    float _tprop = 0; // signal propagation time of from the wire crossing point to the nearest end
     XYZVectorF _cpos; // trigger cluster position in detector coordinates
     XYZVectorF _mom; // momentum of particle at point where digi created
-    float _wireDOCA; // signed doca to wire
-    float _wirePhi; // cylindrical phi from -pi to pi with 0 in Z direction
-    float _wireLen; // longitudinal position along wire from middle
-    float _wireDot; // cosine of angle between track and wire
-    float _wireTau; // threshold cluster distance to the wire along the perpedicular particle path
-    float _strawDOCA; // signed doca to straw
-    float _strawPhi; // cylindrical phi from -pi to pi with 0 in Z direction
+    float _wireDOCA = 0; // signed doca to wire
+    float _wirePhi = 0; // cylindrical phi from -pi to pi with 0 in Z direction
+    float _wireLen = 0; // longitudinal position along wire from middle
+    float _wireDot = 0; // cosine of angle between track and wire
+    float _wireTau = 0; // threshold cluster distance to the wire along the perpedicular particle path
+    float _strawDOCA = 0; // signed doca to straw
+    float _strawPhi = 0; // cylindrical phi from -pi to pi with 0 in Z direction
     DigiProvenance _provenance; // origin/validity of MC info object
   };
 
