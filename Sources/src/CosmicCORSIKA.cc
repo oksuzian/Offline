@@ -181,6 +181,10 @@ namespace mu2e {
             ++iword;
           }
 
+          if(block_words > _record_words - iword) {
+            throw std::runtime_error("Error: block runs past the end of its record");
+          }
+
           std::string event_marker =
             (_infmt == Format::NORMAL || !_event_count) ? "EVTH" : "EVHW";
 
@@ -225,6 +229,9 @@ namespace mu2e {
               unsigned id = _buf.fl[iword + i_part] / 1000;
               if (id == 0)
                 continue;
+              if (i_part + 7 > block_words) {
+                throw std::runtime_error("Error: particle data run past the end of the block");
+              }
               n_part++;
               const int pdgId = corsikaToPdgId.at(id);
               // CORSIKA (x,y,up) -> Mu2e (z,x,y), for the momentum and for the position
