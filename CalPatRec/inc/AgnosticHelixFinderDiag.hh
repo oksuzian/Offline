@@ -410,6 +410,7 @@ namespace mu2e {
       for (size_t j = 0; j < shids.size(); ++j) {
         if(shids[j] >= _digcol->size()) continue;
         const auto& sdmc   = _digcol->at(shids[j]);
+        if(!sdmc.containsSimulation()) continue; // digi from data or noise
         const auto& spmcp  = sdmc.earlyStrawGasStep();
         const auto& simptr = spmcp->simParticle();
         const int sim_id   = simptr->id().asInt();
@@ -446,6 +447,7 @@ namespace mu2e {
       for (size_t j = 0; j < shids.size(); ++j) {
         if(shids[j] >= _digcol->size()) continue;
         const auto& sdmc   = _digcol->at(shids[j]);
+        if(!sdmc.containsSimulation()) continue; // digi from data or noise
         const auto& spmcp  = sdmc.earlyStrawGasStep();
         const auto& simptr = spmcp->simParticle();
         const int sim_id   = simptr->id().asInt();
@@ -502,6 +504,7 @@ namespace mu2e {
     for (size_t i = 0; i < shids.size(); ++i) {
       if(shids[i] >= _digcol->size()) continue;
       const auto& sdmc   = _digcol->at(shids[i]);
+      if(!sdmc.containsSimulation()) continue; // digi from data or noise
       const auto& spmcp  = sdmc.earlyStrawGasStep();
       const auto& simptr = spmcp->simParticle();
       const int sim_id   = simptr->id().asInt();

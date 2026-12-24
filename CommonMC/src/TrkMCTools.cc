@@ -21,6 +21,7 @@ namespace mu2e {
 
     bool CEDigi(StrawDigiMC const& mcdigi) {
       bool conversion(false);
+      if(!mcdigi.containsSimulation()) return conversion; // no MC information to follow
       auto const& spmcp = mcdigi.earlyStrawGasStep();
       art::Ptr<SimParticle> const& spp = spmcp->simParticle();
       int gid(-1);
@@ -39,6 +40,7 @@ namespace mu2e {
 
       for( auto hi : hits ) {
         StrawDigiMC const& mcdigi = mcdigis->at(hi);
+        if(!mcdigi.containsSimulation()) continue;
         art::Ptr<SimParticle> spp = mcdigi.earlyStrawGasStep()->simParticle();
         auto ispp = spmap.find(spp);
         if(ispp != spmap.end())
@@ -58,6 +60,7 @@ namespace mu2e {
     unsigned countDigis(art::Ptr<SimParticle> const& pspp, const StrawDigiMCCollection* mcdigis) {
       unsigned retval(0);
       for( auto mcdigi : *mcdigis ) {
+        if(!mcdigi.containsSimulation()) continue;
         art::Ptr<SimParticle> spp = mcdigi.earlyStrawGasStep()->simParticle();
         if(spp == pspp) {
           ++retval;
@@ -129,6 +132,7 @@ namespace mu2e {
         unsigned count(0);
         art::Ptr<SimParticle> sp;
         for(auto sdi : indices) {
+          if(!sdmccol.at(sdi).containsSimulation()) continue;
           // find relation of this digi to the primary
           MCRelationship prel(spp,sdmccol.at(sdi).earlyStrawGasStep()->simParticle());
           // count the highest relationship for these digis

@@ -104,6 +104,7 @@ namespace mu2e {
       std::vector<SDMCSimCol> sdmcsims;
       for(size_t index=0;index < sdCol.size(); ++index){
         auto const& sdmc = sdCol[index];
+        if(!sdmc.containsSimulation()) continue; // no MC information to follow
         bool found(false);
         for(auto& sdmcsim : sdmcsims){
           if(sdmcsim.simParticle() == sdmc.earlyStrawGasStep()->simParticle()){
