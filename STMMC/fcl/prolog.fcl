@@ -71,6 +71,7 @@ VirtualDetectorCounter : {
 # Production/JobConfig/pileup/STM/STMResampler.fcl (shiftStepsHPGe and
 # shiftStepsLaBr). The module scales step positions about the VD101 center
 # by OutputRadius/InputRadius and moves them to the output center.
+# HPGeUpStr is also the PhotonGun origin in Offline/STMMC/fcl/Absorber.fcl.
 ShiftVD101Steps : {
     StepPointMCsTag : "compressDetStepMCsSTM:virtualdetector"
     VirtualDetectorID : 101

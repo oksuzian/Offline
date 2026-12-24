@@ -25,9 +25,9 @@ physics: {
   producers : {
     generate : {
       module_type : PhotonGun
-      x : @local::Efficiency.Absorber.x
-      y : @local::Efficiency.Absorber.y
-      z : @local::Efficiency.Absorber.z
+      x : @local::ShiftVD101Steps.HPGeUpStr.x
+      y : @local::ShiftVD101Steps.HPGeUpStr.y
+      z : @local::ShiftVD101Steps.HPGeUpStr.z
       E : @local::Efficiency.PhotonEnergy
     }
     g4run : @local::g4run
@@ -35,8 +35,7 @@ physics: {
 
   analyzers : {
     EDep : {
-      module_type : MakeVirtualDetectorTree
-      VirtualDetectorId : 101
+      module_type : VirtualDetectorTree
       StepPointMCsTag: "g4run:virtualdetector"
       SimParticlemvTag: "g4run:"
     }
