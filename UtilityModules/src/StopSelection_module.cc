@@ -299,6 +299,7 @@ namespace mu2e {
   //--------------------------------------------------------------------------------------------------------------
   bool StopSelection::beginSubRun(art::SubRun&) {
     total_.reset();
+    sampled_.reset();
     selected_.reset();
     return true;
   }
