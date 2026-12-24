@@ -329,7 +329,7 @@ namespace mu2e
                 XYZVectorF point(hitP2->pos().x(),hitP2->pos().y(),hitP2->pos().z());
                 XYZVectorF point_prime(point.Dot(BestTrack->FitCoordSystem._XDoublePrime), point.Dot(BestTrack->FitCoordSystem._YDoublePrime), point.Dot(BestTrack->FitCoordSystem._ZPrime));
 
-                std::vector<double> ErrorsXY = ParametricFit::GetErrors(hitP1, BestTrack->FitCoordSystem._XDoublePrime, BestTrack->FitCoordSystem._YDoublePrime);
+                std::vector<double> ErrorsXY = ParametricFit::GetErrors(hitP2, BestTrack->FitCoordSystem._XDoublePrime, BestTrack->FitCoordSystem._YDoublePrime);
 
                       float newRx = ParametricFit::GetResidualX(BestTrack->FitParams.A0, BestTrack->FitParams.A1, point_prime);
                 float newRy = ParametricFit::GetResidualY(BestTrack->FitParams.B0, BestTrack->FitParams.B1, point_prime);
