@@ -182,7 +182,7 @@ PionFilter : {
         module_type : PionFilter
         tmin : 300
         tmax : 1e8
-        processCode : 54 #mu2eKillerVolume
+        processCode : 78 # hBertiniCaptureAtRest: the stop, as in RPCInfo.pionStoppingCode
         isNull : false
 }
 
