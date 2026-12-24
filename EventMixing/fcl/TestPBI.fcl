@@ -21,6 +21,11 @@ services : {
 
 physics : {
    producers: {
+      // pbiln needs a primary to choose its distribution; an empty one gives the plain log-normal
+      nullprimary: {
+         module_type: NullMCPrimary
+         ExtraSteps: []
+      }
       pbiflat: {
          module_type: ProtonBunchIntensityFlat
          mean: 39.e6
@@ -28,6 +33,7 @@ physics : {
       }
       pbiln: {
          module_type: ProtonBunchIntensityLogNormal
+         PrimaryParticle: nullprimary
          extendedMean: 3.9e7
          sigma: 0.3814
          cutMax: 11.7e7
@@ -47,7 +53,7 @@ physics : {
       }
    }
 
-   t1: [ pbiflat, pbiln ]
+   t1: [ nullprimary, pbiflat, pbiln ]
    trigger_paths: [t1]
 
    a1: [ hflat, hln ]

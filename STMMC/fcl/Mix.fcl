@@ -14,8 +14,13 @@ services : @local::Services.SimAndReco
 
 physics : {
   producers : {
+    NullMCPrimary : { # PBISim needs a primary to choose its distribution; an empty one gives the plain log-normal
+      module_type: NullMCPrimary
+      ExtraSteps: []
+    }
     PBISim : { # gives the number of POT per microspill
       module_type: ProtonBunchIntensityLogNormal
+      PrimaryParticle: NullMCPrimary
       SDF: @local::MixSTMEvents.SDF
       extendedMean: @local::MixSTMEvents.extendedMean2BB
       cutMax: @local::MixSTMEvents.cutMax2BB
@@ -85,7 +90,7 @@ physics : {
         stepPointMCsTagTargetStopsCat : "STMStepMixer1809:STMDet"
     }
   }
-  mix_path : [PBISim, STMStepMixerEle, STMStepMixerMu, STMStepMixer1809]
+  mix_path : [NullMCPrimary, PBISim, STMStepMixerEle, STMStepMixerMu, STMStepMixer1809]
   trigger_paths : [mix_path]
   output_path : [CountMixed, compressedOutput]
   end_paths : [output_path]
