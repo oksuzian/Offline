@@ -1745,7 +1745,10 @@ namespace mu2e {
       Helix._diag.nHitsRatio = nHitsRatio;
     }
 
-    if (nHitsRatio > _maxNHitsRatio) goto PATTERN_RECOGNITION_END; // bad hit ratio
+    if (nHitsRatio > _maxNHitsRatio) {                             // bad hit ratio
+      Helix._dfdz_chisq_dof = -1.f;                                // fitHelix rejects the helix
+      goto PATTERN_RECOGNITION_END;
+    }
     if (Helix._szphi.qn() == 0.)     goto PATTERN_RECOGNITION_END; // no hits found on line
     if (!rc)                         goto PATTERN_RECOGNITION_END; // failed linear fit
 
