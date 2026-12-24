@@ -10,7 +10,7 @@ namespace mu2e{
                                           config().azimuth_step_size(),
                                           config().prescale()){
     for (const auto& name: config().surface_ids()){
-      _surface_ids.emplace_back(name);
+      _surface_ids.emplace_back(name, SurfaceId::allIndices_);
     }
   }
 
@@ -21,11 +21,11 @@ namespace mu2e{
     bool adequate = false;
     while ((!adequate) && (sit != _surface_ids.end())){
       const auto& iits = kalseed.intersections(*sit);
-      // there are at most 2 valid intersections (upgoing / downgoing)
-      // so selecting on which one is downgoing is sufficient
+      // a surface can be crossed several times going down, for example
+      // the foils of the target. select the latest crossing
       for (const auto& iit: iits){
         auto direction = iit->momentum3().Unit().Z();
-        if (0 < direction){
+        if ((0 < direction) && (!adequate || (intersection.time() < iit->time()))){
           intersection = *iit;
           adequate = true;
         }

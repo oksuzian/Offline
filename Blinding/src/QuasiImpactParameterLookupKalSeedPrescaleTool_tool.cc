@@ -10,23 +10,23 @@ namespace mu2e{
                                           config().radius_step_size(),
                                           config().prescale()){
     for (const auto& name: config().surface_ids()){
-      _surface_ids.emplace_back(name);
+      _surface_ids.emplace_back(name, SurfaceId::allIndices_);
     }
   }
 
   double QuasiImpactParameterLookupKalSeedPrescaleTool::calculate_observable(const KalSeed& kalseed){
     // search for downward-going KalIntersection with a matching surface
-    KinKal::LoopHelix helix;
+    KalIntersection intersection;
     auto sit = _surface_ids.begin();
     bool adequate = false;
     while ((!adequate) && (sit != _surface_ids.end())){
       const auto& iits = kalseed.intersections(*sit);
-      // there are at most 2 valid intersections (upgoing / downgoing)
-      // so selecting on which one is downgoing is sufficient
+      // a surface can be crossed several times going down, for example
+      // the foils of the target. select the latest crossing
       for (const auto& iit: iits){
         auto direction = iit->momentum3().Unit().Z();
-        if (0 < direction){
-          helix = iit->loopHelix();
+        if ((0 < direction) && (!adequate || (intersection.time() < iit->time()))){
+          intersection = *iit;
           adequate = true;
         }
       }
@@ -36,6 +36,7 @@ namespace mu2e{
     // if no intersectiojn found, then force-zero the upstream rv
     auto rv = 0.1 * _xmin;
     if (adequate){
+      auto helix = intersection.loopHelix();
       rv = hypot(helix.cx(), helix.cy()) - fabs(helix.rad());
     }
     return rv;
