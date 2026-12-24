@@ -84,7 +84,7 @@ CommonMC.TTSelectRecoMC : {
     SaveAllUnusedDigiMCs : false
     PrimaryParticle : "compressDigiMCs"
     StrawDigiCollection : "makeSD"
-    ComboHitCollection : "TTflagPH"
+    ComboHitCollection : "TrigMakeSH"
     CaloDigiCollection : "CaloDigiMaker"
     CaloClusterCollection : "CaloClusterFast"
     StrawDigiMCCollection : "compressDigiMCs"
