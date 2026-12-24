@@ -945,8 +945,8 @@ namespace mu2e {
           if (verbosityLevel > 0){G4cout << " z after = " << _currentZ << G4endl;}
         }
         if (verbosityLevel > 0){G4cout << __PRETTY_FUNCTION__ << " ending at z=" << _currentZ << G4endl;}
+        ++coreCopyNumber;
       }
-      ++coreCopyNumber;
       //
       // if this is the last section, add on one more beginning block. decided not to extend vectors and have zero segments, just ugly
       if (ithSection == (numberOfSections -1) ){
