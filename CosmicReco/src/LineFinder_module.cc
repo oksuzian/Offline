@@ -257,14 +257,15 @@ int LineFinder::findLine(const ComboHitCollection& shC, std::vector<StrawHitInde
         for (int js=-1*_Nsteps;js<_Nsteps+1;js++){
           CLHEP::Hep3Vector jpos = shC[jloc].posCLHEP() + strawj.getDirection()*shC[jloc].wireRes()*_stepSize*js;
 
-          CLHEP::Hep3Vector newdir = (jpos-ipos).unit();
-          if (_skipFlatLines && newdir.z() == 0.) continue; // parallel to the planes (see SkipFlatLines)
           CLHEP::Hep3Vector icross = (jpos-ipos).cross(strawi.getDirection()).unit();
           CLHEP::Hep3Vector jcross = (jpos-ipos).cross(strawj.getDirection()).unit();
           for (int its=-1*_Ntsteps;its<_Ntsteps+1;its++){
-            ipos += icross*2.5*its;
+            // step each point across its wire, always starting from the wire
+            CLHEP::Hep3Vector ipoint = ipos + icross*2.5*its;
             for (int jts=-1*_Ntsteps;jts<_Ntsteps+1;jts++){
-              jpos += jcross*2.5*its;
+              CLHEP::Hep3Vector jpoint = jpos + jcross*2.5*jts;
+              CLHEP::Hep3Vector newdir = (jpoint-ipoint).unit();
+              if (_skipFlatLines && newdir.z() == 0.) continue; // parallel to the planes (see SkipFlatLines)
 
               // now loop over all hits and see how many are in this track
               int count = 0;
@@ -273,7 +274,7 @@ int LineFinder::findLine(const ComboHitCollection& shC, std::vector<StrawHitInde
                 size_t kloc = shiv[k];
                 Straw const& strawk = tracker->getStraw(shC[kloc].strawId());
                 TwoLinePCA pca( strawk.getMidPoint(), strawk.getDirection(),
-                    ipos, newdir);
+                    ipoint, newdir);
                 double dist = (pca.point1()-strawk.getMidPoint()).dot(strawk.getDirection());
                 if (pca.dca() < _maxDOCA && fabs(dist) < strawk.halfLength() && onWire(shC[kloc], dist)){
                   count += 1;
@@ -288,7 +289,7 @@ int LineFinder::findLine(const ComboHitCollection& shC, std::vector<StrawHitInde
                 seedDir = newdir.unit();
                 if (seedDir.y() > 0) seedDir *= -1;
                 if (seedDir.y() != 0)
-                  seedInt = ipos - newdir*ipos.y()/newdir.y();
+                  seedInt = ipoint - newdir*ipoint.y()/newdir.y();
               }
             }
           }
