@@ -113,7 +113,7 @@ namespace mu2e {
       auto const& strawHitIndex() const { return shindex_; }
       auto const& strawResponse() const { return sresponse_; }
       // Functions used in updating
-      void setResiduals(WireHitState const& whstate, RESIDCOL& resids) const; // compute residuals WRT current reference given the state
+      void setResiduals(WireHitState const& whstate, RESIDCOL& resids) const; // compute residuals WRT current reference given a trial state
       CA unbiasedClosestApproach() const;
       auto updater() const { return whstate_.algo_; }
       void setState(WireHitState const& whstate); // allow cluster updaters to set the state directly
@@ -133,8 +133,8 @@ namespace mu2e {
     private:
       BFieldMap const& bfield_; // drift calculation requires the BField for ExB effects
       WireHitState whstate_; // current state
-      double dVar_; // drift distance variance value
-      double dDdT_; // drift distance time derivative, crudely the drift velocity
+      double dVar_ = DriftInfo::maxdvar_; // drift distance variance value
+      double dDdT_ = 0.0; // drift distance time derivative, crudely the drift velocity
       // the start time is the measurement time, the direction is from
       // the physical source of the signal (particle) to the measurement recording location (electronics), the direction magnitude
       // is the effective signal propagation velocity along the wire, and the time range describes the active wire length
@@ -149,6 +149,9 @@ namespace mu2e {
       std::optional<KKStrawHitMetaUnbiased> metaunbiased_; // metaunbiased information
       // utility functions
       void updateWHS(MetaIterConfig const& miconfig);
+      // drift distance variance and time derivative appropriate for a state
+      static void setDriftVar(WireHitState const& whstate, DriftInfo const& dinfo, double& dvar, double& dddt);
+      void setResiduals(WireHitState const& whstate, double dvar, double dddt, RESIDCOL& resids) const;
       // clone support
       void setClosestApproach(const CA& ca){ ca_ = ca; }
       auto wirePtr() const { return ca_.sensorTrajPtr(); }
@@ -216,23 +219,22 @@ namespace mu2e {
       if(cashu)whstate_ = cashu->wireHitState(whstate_,ca.tpData(),dinfo);
       if(bkgshu)whstate_ = bkgshu->wireHitState(whstate_,ca.tpData(),dinfo,chit_);
       if(driftshu)whstate_ = driftshu->wireHitState(whstate_,ca.tpData(),dinfo,chit_);
-      if(whstate_.driftConstraint()){
-        dVar_ = dinfo.driftHitVar();
-        if(whstate_.constrainDriftDt()){
-          dDdT_ = dinfo.driftVelocity_;
-        } else{
-          dDdT_ = 0.0;
-        }
-      } else {
-        if(whstate_.nullDriftVar()) {
-          dVar_ = dinfo.nullHitVar();
-        } else {
-          dVar_ = DriftInfo::maxdvar_;
-        }
-      }
+      setDriftVar(whstate_,dinfo,dVar_,dDdT_);
     } else {
       whstate_.algo_ = StrawHitUpdaters::unknown;
       whstate_.state_ = WireHitState::unusable;
+    }
+  }
+
+  template <class KTRAJ> void KKStrawHit<KTRAJ>::setDriftVar(WireHitState const& whstate, DriftInfo const& dinfo, double& dvar, double& dddt) {
+    dddt = 0.0;
+    if(whstate.driftConstraint()){
+      dvar = dinfo.driftHitVar();
+      if(whstate.constrainDriftDt())dddt = dinfo.driftVelocity_;
+    } else if(whstate.nullDriftVar()) {
+      dvar = dinfo.nullHitVar();
+    } else {
+      dvar = DriftInfo::maxdvar_;
     }
   }
 
@@ -240,13 +242,13 @@ namespace mu2e {
     // first iteration of a new meta-iteration, update the wire hit state.  Excluded hits keep their state
     if(first && !excluded_)updateWHS(miconfig);
     // update residuals and weights every iteration, regardless of updater algorithm
-    setResiduals(whstate_, resids_);
+    setResiduals(whstate_, dVar_, dDdT_, resids_);
     this->updateWeight(miconfig); // this uses temperature from miconfig
   }
 
   template <class KTRAJ> void KKStrawHit<KTRAJ>::updateMetaUnbiasedState(MetaIterConfig const& miconfig) {
     updateWHS(miconfig);
-    setResiduals(whstate_, resids_);
+    setResiduals(whstate_, dVar_, dDdT_, resids_);
     this->updateWeight(miconfig);
   }
 
@@ -277,6 +279,13 @@ namespace mu2e {
   }
 
   template <class KTRAJ> void KKStrawHit<KTRAJ>::setResiduals(WireHitState const& whstate, RESIDCOL& resids) const {
+    // dVar_ and dDdT_ describe the current state, not the trial one
+    double dvar, dddt;
+    setDriftVar(whstate,fillDriftInfo(ca_),dvar,dddt);
+    setResiduals(whstate,dvar,dddt,resids);
+  }
+
+  template <class KTRAJ> void KKStrawHit<KTRAJ>::setResiduals(WireHitState const& whstate, double dvar, double dddt, RESIDCOL& resids) const {
     // reset the residuals, using the fixed state from the last update
     resids[Mu2eKinKal::tresid] = resids[Mu2eKinKal::dresid] = resids[Mu2eKinKal::lresid] = Residual();
     if(whstate.active()){
@@ -290,11 +299,11 @@ namespace mu2e {
       // distance residual
       if(whstate.driftConstraint()){
         double dr = whstate.lrSign()*dinfo.rDrift_ - ca_.doca();
-        DVEC dRdP = whstate.lrSign()*dDdT_*ca_.dTdP() -ca_.dDdP();
-        resids[Mu2eKinKal::dresid] = Residual(dr,dVar_,0.0,dRdP);
+        DVEC dRdP = whstate.lrSign()*dddt*ca_.dTdP() -ca_.dDdP();
+        resids[Mu2eKinKal::dresid] = Residual(dr,dvar,0.0,dRdP);
       } else {
         // Null LR ambiguity. interpret DOCA against the wire directly as the spatial residual
-        resids[Mu2eKinKal::dresid] = Residual(ca_.doca(),dVar_,0.0,ca_.dDdP());
+        resids[Mu2eKinKal::dresid] = Residual(ca_.doca(),dvar,0.0,ca_.dDdP());
         // optionally use the null hit time measurement to constrain t0
         if(whstate.constrainAbsDriftDt()){
           double dt = ca_.deltaT() - sresponse_.strawDrift().D2T(fabs(ca_.doca()),dinfo.LorentzAngle_);
