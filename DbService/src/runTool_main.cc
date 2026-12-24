@@ -19,7 +19,7 @@ int main(int argc, char** argv) {
   // Single handler for the whole body: RunTool/RunInfo/RunConfig throw
   // cet::exception on a range of conditions (DB unreachable, a run's configs
   // disagreeing on a table key, malformed flag-table content, ...), and
-  // std::stoi below throws std::invalid_argument on non-numeric --last/--days
+  // cli.getInt below throws std::invalid_argument on non-numeric --last/--days
   // input (e.g. a typo'd CLI arg). All derive from std::exception (verified
   // directly, including nlohmann::json::parse_error), so one catch here
   // covers every throw site in this file instead of the narrower per-branch
@@ -105,12 +105,14 @@ int main(int argc, char** argv) {
 
     // Build RunSelect from command line arguments
     std::string run = cli.getString("", "run");
-    std::string last_str = cli.getString("", "last");
-    int last = last_str.empty() ? 0 : std::stoi(last_str);
+    int last = cli.getBool("", "last") ? cli.getInt("", "last") : 0;
     std::string type = cli.getString("", "type");
     std::string time = cli.getString("", "time");
-    std::string days_str = cli.getString("", "days");
-    int days = days_str.empty() ? 0 : std::stoi(days_str);
+    int days = cli.getBool("", "days") ? cli.getInt("", "days") : 0;
+    if (last < 0 || days < 0) {
+      std::cout << "Error: --last and --days cannot be negative\n";
+      return 1;
+    }
 
     RunSelect runsel(run, last, type, time, days);
 

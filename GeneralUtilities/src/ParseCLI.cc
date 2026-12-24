@@ -2,6 +2,9 @@
 #include <cctype>
 #include <cstdlib>
 #include <span>
+#include <sstream>
+#include <stdexcept>
+#include <type_traits>
 
 using namespace mu2e;
 
@@ -13,6 +16,18 @@ bool isNegativeNumber(const std::string& word) {
   char* end = nullptr;
   std::strtod(word.c_str(), &end);
   return *end == '\0';
+}
+
+// convert an argument to int or float, all of the text must be used
+template <class T>
+T toNumber(const std::string& str, const std::string& name) {
+  std::istringstream iss(str);
+  T result{};
+  if (!(iss >> result) || !(iss >> std::ws).eof())
+    throw std::invalid_argument("ParseCLI: switch " + name + " needs " +
+                                (std::is_integral_v<T> ? "an integer" : "a number") +
+                                ", but has \"" + str + "\"");
+  return result;
 }
 } // namespace
 
@@ -413,8 +428,7 @@ StringVec ParseCLI::getStrings(const std::string& subcommand, const std::string&
 
 /*********************************************************/
 int ParseCLI::getInt(const std::string& subcommand, const std::string& name) const {
-  std::string str = getString(subcommand, name);
-  return std::stoi(str);
+  return toNumber<int>(getString(subcommand, name), name);
 }
 
 /*********************************************************/
@@ -422,14 +436,13 @@ std::vector<int> ParseCLI::getInts(const std::string& subcommand, const std::str
   std::vector<int> intv;
   StringVec strs = getStrings(subcommand, name);
   for (const auto& istr : strs)
-    intv.emplace_back(std::stoi(istr));
+    intv.emplace_back(toNumber<int>(istr, name));
   return intv;
 }
 
 /*********************************************************/
 float ParseCLI::getFloat(const std::string& subcommand, const std::string& name) const {
-  std::string fstr = getString(subcommand, name);
-  return std::stof(fstr);
+  return toNumber<float>(getString(subcommand, name), name);
 }
 
 /*********************************************************/
@@ -438,6 +451,6 @@ std::vector<float> ParseCLI::getFloats(const std::string& subcommand,
   std::vector<float> floatv;
   StringVec strs = getStrings(subcommand, name);
   for (const auto& istr : strs)
-    floatv.emplace_back(std::stof(istr));
+    floatv.emplace_back(toNumber<float>(istr, name));
   return floatv;
 }

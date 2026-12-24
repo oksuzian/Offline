@@ -51,6 +51,8 @@ public:
   int getCount(const std::string& subcommand, const std::string& name) const;
   std::string getString(const std::string& subcommand, const std::string& name) const;
   StringVec getStrings(const std::string& subcommand, const std::string& name) const;
+  // the number getters throw std::invalid_argument if there is no argument and no default,
+  // or if the text is not one number
   int getInt(const std::string& subcommand, const std::string& name) const;
   std::vector<int> getInts(const std::string& subcommand, const std::string& name) const;
   float getFloat(const std::string& subcommand, const std::string& name) const;
