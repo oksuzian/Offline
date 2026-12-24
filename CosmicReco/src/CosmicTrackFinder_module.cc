@@ -282,17 +282,7 @@ namespace mu2e {
             if( !tseed._track.minuit_converged ){
               continue;
             }
-            // TODO: do we keep or remove this?
-            // // remove all outliers from ComboHitCollection
-            // ComboHitCollection tmpHits;
-            // for(auto const &chit : tseed._straw_chits){
-            //   if(!chit._flag.hasAnyProperty(StrawHitFlag::outlier)){
-            //     tmpHits.push_back(chit);
-            //   }
-            // }
-            // tseed._straw_chits = tmpHits;
-            // if (tmpHits.size() == 0)
-            //   continue;
+            // hits flagged as outliers stay on the track: the time fit uses them too
           }else{
             tseed._track.MinuitParams = tseed._track.FitParams;
             tseed._track.MinuitCoordSystem = tseed._track.FitCoordSystem;
