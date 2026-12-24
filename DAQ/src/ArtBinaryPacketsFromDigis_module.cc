@@ -228,7 +228,6 @@ private:
   art::ProductToken<CaloDigiCollection> const _cdtoken;
   art::ProductToken<CrvDigiCollection> const _crvtoken;
 
-  size_t _numWordsWritten;
   size_t _numEventsProcessed;
   size_t _numShortWaveformsSkipped; // tracker hits dropped for having too few ADC samples
 
@@ -559,7 +558,7 @@ ArtBinaryPacketsFromDigis::ArtBinaryPacketsFromDigis(const art::EDProducer::Tabl
     _sdtoken{consumes<mu2e::StrawDigiCollection>(config().sdtoken())},
     _sdadctoken{consumes<mu2e::StrawDigiADCWaveformCollection>(config().sdtoken())},
     _cdtoken{consumes<mu2e::CaloDigiCollection>(config().cdtoken())},
-    _crvtoken{consumes<mu2e::CrvDigiCollection>(config().crvtoken())}, _numWordsWritten(0),
+    _crvtoken{consumes<mu2e::CrvDigiCollection>(config().crvtoken())},
     _numEventsProcessed(0), _numShortWaveformsSkipped(0) {
 
   produces<timestamp>();
@@ -577,7 +576,9 @@ void ArtBinaryPacketsFromDigis::beginRun(art::Run&) {
 }
 
 void ArtBinaryPacketsFromDigis::endJob() {
+  size_t numBytesWritten = 0;
   if (_generateBinaryFile == 1) {
+    numBytesWritten = outputStream.tellp();
     outputStream.close();
   }
 
@@ -596,7 +597,7 @@ void ArtBinaryPacketsFromDigis::endJob() {
   }
 
   TLOG(TLVL_DEBUG + 0) << "BinaryPacketsFromDataBlocks: "
-                       << "Finished writing " << _numWordsWritten << " words from "
+                       << "Finished writing " << numBytesWritten << " bytes from "
                        << _numEventsProcessed << " events to " << _outputFile;
 
   if (_numShortWaveformsSkipped > 0) {
@@ -652,6 +653,10 @@ void ArtBinaryPacketsFromDigis::produce(art::Event& evt) {
   if (_generateBinaryFile == 1) {
     thisEvent.WriteEvent(outputStream);
     outputStream.flush();
+  }
+
+  if (_generateTimestampTable) {
+    tsTable.emplace_back(ts, eventNum);
   }
 
   _numEventsProcessed += 1;
