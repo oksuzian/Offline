@@ -75,7 +75,7 @@ int GrlTool::defineWord(const std::string& name, const std::string& desc) {
     std::cout << result << std::endl;
   }
   if (_verbose > 0) {
-    if (rc == 0) {
+    if (rc != 0) {
       std::cout << "failed to create " << name << std::endl;
     } else {
       std::cout << "created new word name " << name << std::endl;
@@ -139,7 +139,7 @@ int GrlTool::defineBit(const std::string& name, const std::string& bitname,
     std::cout << result << std::endl;
   }
   if (_verbose > 0) {
-    if (rc == 0) {
+    if (rc != 0) {
       std::cout << "failed to create " << name << " : " << bitname << std::endl;
     } else {
       std::cout << "created new bit name " << name << " : " << bitname
@@ -402,13 +402,13 @@ int GrlTool::genList(const std::string& comFile, const std::string& base) {
       iv.emplace_back(riov);
     }
   }
-  words();
+  rc = words();
   _result.clear();
   if (rc != 0) return rc;
-  bits();
+  rc = bits();
   _result.clear();
   if (rc != 0) return rc;
-  entries();
+  rc = entries();
   _result.clear();
   if (rc != 0) return rc;
 
@@ -705,11 +705,6 @@ int GrlTool::createList(const GrlList& list) {
     if (rc != 0) return rc;
   }
 
-  std::stringstream ss;
-  ss << "created " << header.name() << " with " << list.grl().size() << " iovs"
-     << std::endl;
-  _result = ss.str();
-
   //  if (_dryrun) {
   //    command = "ROLLBACK;";
   //  } else {
@@ -717,6 +712,11 @@ int GrlTool::createList(const GrlList& list) {
   //  }
   rc = _sql.execute(command, result);
   if (rc != 0) return rc;
+
+  std::stringstream ss;
+  ss << "created " << header.name() << " with " << list.grl().size() << " iovs"
+     << std::endl;
+  _result = ss.str();
 
   rc = _sql.disconnect();
   if (rc != 0) return rc;

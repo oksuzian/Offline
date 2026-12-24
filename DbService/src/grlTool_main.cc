@@ -135,6 +135,15 @@ int main(int argc, char** argv) {
     return (rc == 999) ? 1 : rc;  // 999 means help was printed
   }
 
+  // no command takes words without a switch, so extra words are a mistake,
+  // like a forgotten "-b", which would set the word to 0 (nothing bad)
+  if (!cli.positionals().empty()) {
+    std::cout << "Error: unexpected argument";
+    for (auto const& word : cli.positionals()) std::cout << " \"" << word << "\"";
+    std::cout << ", see grlTool " << cli.subcommand() << " --help\n";
+    return 1;
+  }
+
   // Get verbose level
   int verbose = cli.getInt("", "verbose");
 
@@ -151,53 +160,54 @@ int main(int argc, char** argv) {
   if (command == "define-word") {
     std::string wordname = cli.getString("define-word", "wordname");
     std::string description = cli.getString("define-word", "description");
-    tool.defineWord(wordname, description);
+    rc = tool.defineWord(wordname, description);
   } else if (command == "print-words") {
-    tool.words();
+    rc = tool.words();
   } else if (command == "define-bit") {
     std::string wordname = cli.getString("define-bit", "wordname");
     std::string bitname = cli.getString("define-bit", "bitname");
     std::string description = cli.getString("define-bit", "description");
-    tool.defineBit(wordname, bitname, description);
+    rc = tool.defineBit(wordname, bitname, description);
   } else if (command == "print-bits") {
     std::string wordname = cli.getString("print-bits", "wordname");
-    tool.bits(wordname);
+    rc = tool.bits(wordname);
   } else if (command == "set-word") {
     std::string wordname = cli.getString("set-word", "wordname");
     std::string runrange = cli.getString("set-word", "runrange");
     StringVec bitnames = cli.getStrings("set-word", "bitname");
-    tool.setBits(wordname, runrange, bitnames);
+    rc = tool.setBits(wordname, runrange, bitnames);
   } else if (command == "print-entries") {
     std::string wordname = cli.getString("print-entries", "wordname");
     std::string bitname = cli.getString("print-entries", "runrange");
-    tool.entries(wordname, bitname);
+    rc = tool.entries(wordname, bitname);
   } else if (command == "gen-list") {
     std::string commandfile = cli.getString("gen-list", "commandfile");
     std::string runtype = cli.getString("gen-list", "runtype");
-    tool.genList(commandfile, runtype);
+    rc = tool.genList(commandfile, runtype);
   } else if (command == "list-lists") {
-    tool.lists();
+    rc = tool.lists();
   } else if (command == "create-list") {
     std::string listname = cli.getString("create-list", "listname");
     std::string filename = cli.getString("create-list", "filename");
     GrlHeader hh(listname);
     if (filename.empty()) {
       GrlList newlist(hh);
-      tool.createList(newlist);
+      rc = tool.createList(newlist);
     } else {
       GrlList newlist(hh, filename);
-      tool.createList(newlist);
+      rc = tool.createList(newlist);
     }
   } else if (command == "extend-list") {
     std::string listname = cli.getString("extend-list", "listname");
     std::string runrange = cli.getString("extend-list", "runrange");
-    tool.extendList(listname, runrange);
+    rc = tool.extendList(listname, runrange);
   } else if (command == "lock-list") {
     std::string listname = cli.getString("lock-list", "listname");
-    tool.lockList(listname);
+    rc = tool.lockList(listname);
   } else if (command == "print-list") {
     std::string listname = cli.getString("print-list", "listname");
     GrlList ll = tool.list(listname);
+    if (ll.header().lid() < 0) rc = 1;  // not found
     // ll.print(std::cout);
   } else {
     std::cout << "unknown command: " << command << std::endl;
@@ -205,5 +215,5 @@ int main(int argc, char** argv) {
   }
   std::cout << tool.result() << std::flush;
 
-  return 0;
+  return rc;
 }
