@@ -88,6 +88,7 @@ private:
   unsigned long nEvents_      = 0;
   unsigned long nNoCFOHandle_ = 0;
   unsigned long nNoCFOFrags_  = 0;
+  unsigned long nBadCFOFrags_ = 0;
   // On-spill events whose DR marker TDC is outside the valid range (current CFO firmware writes
   // placeholder values), so the nominal proton bunch time is used
   unsigned long nOnSpill_     = 0;
@@ -107,15 +108,16 @@ void art::EventHeaderFromCFOFragment::beginRun(art::Run& Run) {}
 // ----------------------------------------------------------------------
 
 void art::EventHeaderFromCFOFragment::endJob() {
-  if(nNoCFOHandle_ > 0 || nNoCFOFrags_ > 0) {
+  if(nNoCFOHandle_ > 0 || nNoCFOFrags_ > 0 || nBadCFOFrags_ > 0) {
     // Simulation has no CFO data, so the default header is the expected result there
-    if(isSim_ && diagLevel_ <= 0) return;
+    if(isSim_ && diagLevel_ <= 0 && nBadCFOFrags_ == 0) return;
     std::ostringstream msg;
-    msg << "Default EventHeader produced without CFO data in " << nNoCFOHandle_ + nNoCFOFrags_
+    msg << "Default EventHeader produced without CFO data in " << nNoCFOHandle_ + nNoCFOFrags_ + nBadCFOFrags_
         << " of " << nEvents_ << " events (" << nNoCFOHandle_ << " with no CFO fragment collection, "
-        << nNoCFOFrags_ << " with an empty CFO fragment collection)";
-    if(isSim_) mf::LogInfo   ("EventHeaderFromCFOFragment") << msg.str();
-    else       mf::LogWarning("EventHeaderFromCFOFragment") << msg.str();
+        << nNoCFOFrags_ << " with an empty CFO fragment collection, " << nBadCFOFrags_
+        << " with a CFO fragment of the wrong type or size)";
+    if(isSim_ && nBadCFOFrags_ == 0) mf::LogInfo("EventHeaderFromCFOFragment") << msg.str();
+    else mf::LogWarning("EventHeaderFromCFOFragment") << msg.str();
   } else if(diagLevel_ > 0) {
     mf::LogInfo("EventHeaderFromCFOFragment") << "Found CFO data in all " << nEvents_ << " events";
   }
@@ -217,7 +219,9 @@ void art::EventHeaderFromCFOFragment::produce(Event& event) {
 
   // Process the first fragment found
   const auto *fragments = cfoFragmentHandle.product();
-  if (fragments->size()>0){
+  const bool validFragment = fragments->size() > 0 && fragments->at(0).type() == mu2e::FragmentType::CFO
+                             && fragments->at(0).dataSizeBytes() >= sizeof(CFOLib::CFO_EventRecord);
+  if (validFragment) {
     const auto &frag = fragments->at(0);
     const mu2e::CFOEventFragment   cfoFrag(frag);
     const CFOLib::CFO_Event        cfo       = cfoFrag.getData();
@@ -280,6 +284,13 @@ void art::EventHeaderFromCFOFragment::produce(Event& event) {
       }
     }
 
+  } else if (fragments->size() > 0) {
+    const auto& frag = fragments->at(0);
+    ++nBadCFOFrags_;
+    mf::LogWarning("EventHeaderFromCFOFragment")
+      << "Event " << event.id() << ": first CFO fragment (" << cfoSource() << ") has type " << int(frag.type())
+      << " and " << frag.dataSizeBytes() << " bytes of data, expected type " << int(mu2e::FragmentType::CFO)
+      << " and at least " << sizeof(CFOLib::CFO_EventRecord) << " bytes, producing a default EventHeader";
   } else {
     TLOG(TLVL_DEBUG + 3) << "No CFO fragments found in the event";
     ++nNoCFOFrags_;
