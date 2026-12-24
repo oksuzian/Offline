@@ -194,6 +194,10 @@ namespace mu2e {
     currentSubRunNumber_ = _run;
     currentEventNumber_ = _ewm;
 
+    // art drops the current run and subrun when it closes a file
+    first_call = true;
+    lastSubRunID_ = art::SubRunID();
+
     fb = new art::FileBlock(art::FileFormatVersion(1, "TrackerPrototypeDataInput"), currentFileName_);
   }
 
