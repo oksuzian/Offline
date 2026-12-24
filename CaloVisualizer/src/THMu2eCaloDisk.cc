@@ -306,6 +306,7 @@ void mu2e::THMu2eCaloDisk::SetBinCombineMode(Int_t bin, Int_t mode) {
 }
 
 void mu2e::THMu2eCaloDisk::SetCombineMode(Int_t mode) {
+  combineMode = mode;
   TIter next(fBins);
   TObject* obj;
   THMu2eCaloDiskBin* bin;
@@ -317,6 +318,7 @@ void mu2e::THMu2eCaloDisk::SetCombineMode(Int_t mode) {
 }
 
 void mu2e::THMu2eCaloDisk::SetCombineMode(const char* formula) {
+  combineMode = kFormula;
   TIter next(fBins);
   TObject* obj;
   THMu2eCaloDiskBin* bin;

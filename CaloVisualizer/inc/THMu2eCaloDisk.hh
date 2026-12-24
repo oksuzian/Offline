@@ -175,7 +175,7 @@ protected:
   constexpr static float ymax0 = 755;
 
   int fDisk;
-  int combineMode;
+  int combineMode = kSum;
 
   ClassDefOverride(mu2e::THMu2eCaloDisk, 1)
 };
