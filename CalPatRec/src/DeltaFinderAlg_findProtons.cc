@@ -391,6 +391,10 @@ namespace mu2e {
     for (int ipc=0; ipc<npc; ipc++) {
       ProtonCandidate* pc = _data->protonCandidate(ipc);
 //-----------------------------------------------------------------------------
+// skip candidates which lost all their hits to others, they have no time and phi
+//-----------------------------------------------------------------------------
+      if (pc->nHitsTot() == 0)                                        continue;
+//-----------------------------------------------------------------------------
 // don't extend candidates made out of one segment - but there is no such
 // start from the first station to define limits
 //-----------------------------------------------------------------------------
