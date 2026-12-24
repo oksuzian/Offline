@@ -211,7 +211,8 @@ namespace mu2e {
 
   //--------------------------------------------------------------------------------//
   bool ReadTriggerPath::isCaloFilter(const std::string& module) {
-    return module.find("calo") != std::string::npos && module.find("Filter") != std::string::npos;
+    // the labels start with "Calo" in the current menus and with "calo" in older ones
+    return (module.starts_with("Calo") || module.starts_with("calo")) && module.find("Filter") != std::string::npos;
   }
 
   //--------------------------------------------------------------------------------//
@@ -289,10 +290,11 @@ namespace mu2e {
       }
     }
 
-    // cut-flow along the trigger path. indexLastModule is the index of the module that
-    // made the decision, and that module did run, so the bound is inclusive
-    for (unsigned i = 0; i <= lastModule ; ++i) h->Fill(i);
-    if(trigNavig.accepted(path)) h->Fill(nModules); //the whole chain passed
+    // cut-flow along the trigger path. The index that art stores is the number of modules
+    // that ran, for accepted and rejected events alike, so the bound is exclusive. In an
+    // accepted event all modules ran, and the next bin is the final one
+    for (unsigned i = 0; i < lastModule ; ++i) h->Fill(i);
+    if(trigNavig.accepted(path)) h->Fill(lastModule); //the whole chain passed
   }
 
 
@@ -486,7 +488,7 @@ namespace mu2e {
         const bool is_helix   = isHelixPath  (path, trigNavig) && !skip_exclusive;
         const bool is_calo    = isCaloPath   (path, trigNavig) && !skip_exclusive;
         const bool is_minbias = isMinBiasPath(path) && !skip_exclusive;
-        passed          = true;
+        passed         |= !skip_exclusive;
         track_passed   |= is_track;
         helix_passed   |= is_helix;
         calo_passed    |= is_calo;

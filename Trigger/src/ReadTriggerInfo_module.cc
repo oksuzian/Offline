@@ -186,11 +186,11 @@ namespace mu2e {
       using Comment = fhicl::Comment;
       fhicl::Atom<int>               diagLevel          {Name("diagLevel"          ), Comment("turn tool on or off"                       ), 0 };
       fhicl::Atom<size_t>            nMaxTrig           {Name("nPathIDs"           ), Comment("List of the path Ids"                      ), 100};
-      fhicl::Atom<size_t>            nTrackTrig         {Name("nTrackTriggers"     ), Comment("nTrackTriggers"                            )  };
-      fhicl::Atom<size_t>            nCaloTrig          {Name("nCaloTriggers"      ), Comment("Number of calorimeter triggers"            )  };
+      fhicl::Atom<size_t>            nTrackTrig         {Name("nTrackTriggers"     ), Comment("Maximum number of track, or of helix, triggers")  };
+      fhicl::Atom<size_t>            nCaloTrig          {Name("nCaloTriggers"      ), Comment("Maximum number of calorimeter triggers"    )  };
       fhicl::Atom<size_t>            nCaloCalibTrig     {Name("nCaloCalibTriggers" ), Comment("Number of calorimeter calibration triggers")  };
       fhicl::Atom<art::InputTag>     sdTag              {Name("strawDigiCollection"), Comment("makeSD"                                    ), "makeSD"  };
-      fhicl::Atom<art::InputTag>     cdTag              {Name("caloDigiCollection" ), Comment("CaloDigiFromShower"                        ), "CaloDigiFromShower"  };
+      fhicl::Atom<art::InputTag>     cdTag              {Name("caloDigiCollection" ), Comment("CaloDigiMaker"                             ), "CaloDigiMaker"  };
       fhicl::Atom<art::InputTag>     genCountTag        {Name("genCount"           ), Comment("GenEventCount label"                       ), "genCounter" };
       fhicl::Atom<art::InputTag>     PBITag             {Name("PBITag"             ), Comment("ProtonBunchIntensity label"                ), "PBISim" };
       fhicl::Atom<string>            processName        {Name("processName"        ), Comment("globalTrigger"                             ), ""  };
@@ -225,10 +225,12 @@ namespace mu2e {
     bool     isTrackFilter            (const string& module);
     bool     isHelixFilter            (const string& module);
     bool     isCaloFilter             (const string& module);
+    bool     isCaloCalibFilter        (const string& module);
     bool     isGlobalFilter           (const string& module);
     void     trigPathVal              (const int Index, TriggerResultsNavigator& trigNavig, summaryInfoHist_& Hist);
     void     findCorrelatedEvents     (std::vector<string>& VecLabels, double &NCorrelated);
     void     evalTriggerRate          ();
+    void     assignHistogramSets      (TriggerResultsNavigator& trigNavig);
 
   private:
     int                       _diagLevel;
@@ -237,6 +239,10 @@ namespace mu2e {
     int                       _nCaloTrig;
     int                       _nCaloCalibTrig;
     std::vector<std::string>  _trigPaths;
+    std::vector<int>          _trackSet;     //histogram set of each trigger path, by filter type; -1 if it has no such filter
+    std::vector<int>          _helixSet;
+    std::vector<int>          _caloSet;
+    std::vector<int>          _caloCalibSet;
     art::InputTag             _sdTag;
     art::InputTag             _cdTag;
     art::InputTag             _genCountTag;
@@ -455,15 +461,41 @@ namespace mu2e {
 
   //--------------------------------------------------------------------------------//
   bool ReadTriggerInfo::isCaloFilter(const string& module) {
-    return module.find("calo") != std::string::npos && module.find("Filter") != std::string::npos;
+    // the labels start with "Calo" in the current menus and with "calo" in older ones
+    return (module.starts_with("Calo") || module.starts_with("calo")) && module.find("Filter") != std::string::npos;
+  }
+
+  //--------------------------------------------------------------------------------//
+  bool ReadTriggerInfo::isCaloCalibFilter(const string& module) {
+    return module.find("caloCalibCosmic") != std::string::npos;
   }
 
   //--------------------------------------------------------------------------------//
   bool ReadTriggerInfo::isGlobalFilter(const string& module) {
     return (module.find("HSFilter")!= std::string::npos && module.find("CosmicHelix")!= std::string::npos) ||
-      module.find("caloPhotonFilter")!= std::string::npos ||
-      module.find("caloMVANNCEFilter")!= std::string::npos ||
+      isTrackFilter(module) || isCaloFilter(module) ||
       module.find("TSFilter")       != std::string::npos;
+  }
+
+  //--------------------------------------------------------------------------------//
+  // Give each trigger path one histogram set per type of filter it contains, in path order
+  void ReadTriggerInfo::assignHistogramSets(TriggerResultsNavigator& trigNavig) {
+    const size_t npaths = trigNavig.getTrigPaths().size();
+    for(auto sets : {&_trackSet, &_helixSet, &_caloSet, &_caloCalibSet}) sets->assign(npaths, -1);
+    int ntrack(0), nhelix(0), ncalo(0), ncalib(0);
+    for(size_t i = 0; i < npaths; ++i) {
+      for(const auto& module : trigNavig.triggerModules(trigNavig.getTrigPathNameByIndex(i))) {
+        if     (isHelixFilter(module)      ) { if(_helixSet    [i] < 0) _helixSet    [i] = nhelix++; }
+        else if(isTrackFilter(module)      ) { if(_trackSet    [i] < 0) _trackSet    [i] = ntrack++; }
+        else if(isCaloCalibFilter(module)  ) { if(_caloCalibSet[i] < 0) _caloCalibSet[i] = ncalib++; }
+        else if(isCaloFilter(module)       ) { if(_caloSet     [i] < 0) _caloSet     [i] = ncalo++;  }
+      }
+    }
+    if(npaths > _nMaxTrig || ntrack > _nTrackTrig || nhelix > _nTrackTrig || ncalo > _nCaloTrig || ncalib > _nCaloCalibTrig)
+      throw cet::exception("BADCONFIG") << "The menu has " << npaths << " paths, of which " << ntrack << " track, " << nhelix << " helix, "
+                                        << ncalo << " calo-only and " << ncalib << " calo calibration triggers, but the histograms are booked for nPathIDs = "
+                                        << _nMaxTrig << ", nTrackTriggers = " << _nTrackTrig << " (track and helix each), nCaloTriggers = "
+                                        << _nCaloTrig << " and nCaloCalibTriggers = " << _nCaloCalibTrig << "\n";
   }
 
   //--------------------------------------------------------------------------------//
@@ -474,12 +506,18 @@ namespace mu2e {
     if(!h) throw cet::exception("BADCONFIG") << __func__ << ": Trigger path index " << Index << " is out of bounds for initialized histograms\n";
     if(h->GetEntries() == 0) h->SetTitle(path.c_str());
 
-    // cut-flow along the trigger path
-    for (unsigned i = 0; i <= lastModule ; ++i) {
+    // cut-flow along the trigger path: art stores the number of modules that ran, for
+    // accepted and rejected events alike, so the bin after them is filled only on accept
+    for (unsigned i = 0; i < lastModule ; ++i) {
       const int bin = h->FindBin(i);
       //set the bin label to the module name if available
       if(h->GetBinContent(bin) <= 0. && trigNavig.triggerModules(path).size() > i) h->GetXaxis()->SetBinLabel(bin, trigNavig.triggerModules(path)[i].c_str());
       h->Fill(i);
+    }
+    if(trigNavig.accepted(path)) {
+      const int bin = h->FindBin(lastModule);
+      if(h->GetBinContent(bin) <= 0.) h->GetXaxis()->SetBinLabel(bin, "Final");
+      h->Fill(lastModule);
     }
   }
 
@@ -799,6 +837,10 @@ namespace mu2e {
 
     //now set the value of _trigPaths
     _trigPaths = trigNavig.getTrigPaths();
+    if(_trackSet.empty()) assignHistogramSets(trigNavig);
+    if(_trackSet.size() != _trigPaths.size()) throw cet::exception("BADCONFIG") << "Trigger menu changed within the job: histograms were booked for "
+                                                                               << _trackSet.size() << " paths and this event has " << _trigPaths.size()
+                                                                               << ". Process files with a common menu.\n";
 
     //initialize bin labels
     if(_sumHist._hTrigInfo[30]->Integral() <= 0.) {
@@ -840,12 +882,6 @@ namespace mu2e {
     std::vector<int>   trigFlagAll_index, trigFlag_index;
 
     art::Handle<TriggerInfo> hTrigInfoH;
-    const mu2e::TriggerInfo* trigInfo(nullptr);
-
-    // indices for each trigger type, used in occupancy histograms
-    int track_trig_index = 0;
-    int helix_trig_index = 0;
-    int calo_trig_index  = 0;
 
     // Loop through all trigger paths, storing trigger info
     for (unsigned i=0; i < _trigPaths.size(); ++i) {
@@ -871,11 +907,11 @@ namespace mu2e {
             printf("[ReadTriggerInfo::analyze] %10s\n", moduleLabel.c_str());
           }
           int          index_all(i);//0);
-          int          index(i);//0);
           size_t       nTrigObj(0);
           //fill the Global Trigger bits info
           _trigAll[index_all].label  = moduleLabel;
 
+          const mu2e::TriggerInfo* trigInfo(nullptr); //only the info of this module, never that of an earlier one
           event.getByLabel(moduleLabel, hTrigInfoH);
           if (hTrigInfoH.isValid()) {
             trigInfo = hTrigInfoH.product();
@@ -884,6 +920,7 @@ namespace mu2e {
 
           if (isHelixFilter(moduleLabel)) {
             if(_diagLevel > 3) printf("[ReadTriggerInfo::%s] : Helix-filter module (%s) found in path %s\n", __func__, moduleLabel.c_str(), path.c_str());
+            const int index = _helixSet[i];
             _trigHelix[index].label  = moduleLabel;
             ++_trigHelix[index].counts;
             nTrigObj=0;
@@ -895,14 +932,14 @@ namespace mu2e {
               fillHelixTrigInfo(index, hseed.get(), _helHist);
               if (!filledOccupancy) { //occupancy is a per-event quantity: fill it once
                 filledOccupancy = true;
-                fillOccupancyInfo(_nTrackTrig+helix_trig_index, sdCol, cdCol, _occupancyHist);
+                fillOccupancyInfo(_nTrackTrig+index, sdCol, cdCol, _occupancyHist);
               }
             }//end loop over the helix-collection
-            ++helix_trig_index; //one occupancy slot per helix filter, not per helix
-            _helHist._hHelInfo[i][120]->Fill(nTrigObj);
+            _helHist._hHelInfo[index][120]->Fill(nTrigObj);
 
           } else if (isTrackFilter(moduleLabel)) {
             if(_diagLevel > 3) printf("[ReadTriggerInfo::%s] : Track-filter module (%s) found in path %s\n", __func__, moduleLabel.c_str(), path.c_str());
+            const int index = _trackSet[i];
             _trigTrack[index].label  = moduleLabel;
             ++_trigTrack[index].counts;
             nTrigObj=0;
@@ -914,17 +951,17 @@ namespace mu2e {
               fillTrackTrigInfo(index, kseed.get(), _trkHist);
               if (!filledOccupancy) { //occupancy is a per-event quantity: fill it once
                 filledOccupancy = true;
-                fillOccupancyInfo(track_trig_index, sdCol, cdCol, _occupancyHist);
+                fillOccupancyInfo(index, sdCol, cdCol, _occupancyHist);
               }
             }//end loop over the kaseed-collection
-            ++track_trig_index; //one occupancy slot per track filter, not per track
-            _trkHist._hTrkInfo[i][40]->Fill(nTrigObj);
+            _trkHist._hTrkInfo[index][40]->Fill(nTrigObj);
             trigFlag_index.push_back(index_all);
 
           } else if ( moduleLabel.find("EventPrescale") != std::string::npos) {
-            _trigEvtPS[index].label  = moduleLabel;
-            ++_trigEvtPS[index].counts;
-          } else if ( moduleLabel.find("caloCalibCosmic") != std::string::npos) {
+            _trigEvtPS[i].label  = moduleLabel;
+            ++_trigEvtPS[i].counts;
+          } else if (isCaloCalibFilter(moduleLabel)) {
+            const int index = _caloCalibSet[i];
             _trigCaloCalib[index].label  = moduleLabel;
             ++_trigCaloCalib[index].counts;
             nTrigObj=0;
@@ -938,28 +975,29 @@ namespace mu2e {
             trigFlag_index.push_back(index_all);
           } else if (isCaloFilter(moduleLabel)) {
             if(_diagLevel > 3) printf("[ReadTriggerInfo::%s] : Calo-filter module (%s) found in path %s\n", __func__, moduleLabel.c_str(), path.c_str());
+            const int index = _caloSet[i];
             _trigCaloOnly[index].label  = moduleLabel;
             ++_trigCaloOnly[index].counts;
             nTrigObj=0;
-            if(!trigInfo) throw cet::exception("BADINPUTS") << "Trigger info product not found before needed!\n";
             bool filledOccupancy = false;
-            for (auto const clseed: trigInfo->caloClusters()) {
-              if(!clseed) continue;
-              ++nTrigObj;
-              fillCaloTrigInfo(calo_trig_index, clseed.get(), _caloTSeedHist);
-              if (!filledOccupancy) { //occupancy is a per-event quantity: fill it once
-                filledOccupancy = true;
-                fillOccupancyInfo   (_nTrackTrig*2+calo_trig_index, sdCol, cdCol, _occupancyHist);
-              }
-            }//end loop
-            ++calo_trig_index; //one occupancy slot per calo filter, not per cluster
+            if (trigInfo) { //the hit-based calo filters write no trigger info: they are only counted
+              for (auto const clseed: trigInfo->caloClusters()) {
+                if(!clseed) continue;
+                ++nTrigObj;
+                fillCaloTrigInfo(index, clseed.get(), _caloTSeedHist);
+                if (!filledOccupancy) { //occupancy is a per-event quantity: fill it once
+                  filledOccupancy = true;
+                  fillOccupancyInfo   (_nTrackTrig*2+index, sdCol, cdCol, _occupancyHist);
+                }
+              }//end loop
+            }
             //_caloTSeedHist._hCaloOnlyInfo[i][20]->Fill(nTrigObj);
             trigFlag_index.push_back(index_all);
           }
 
           if(isGlobalFilter(moduleLabel)) {
-            _trigFinal[index].label    = moduleLabel;
-            ++_trigFinal[index].counts;
+            _trigFinal[index_all].label    = moduleLabel;
+            ++_trigFinal[index_all].counts;
             ++_trigAll[index_all].counts;
             trigFlagAll_index.push_back(index_all);
           }
@@ -995,18 +1033,15 @@ namespace mu2e {
     // loop hits over z
     double z_min = std::numeric_limits<double>::max();
     double z_max = std::numeric_limits<double>::lowest();
-    for (const auto& finter : KSeed->intersections()) {
-      if (finter.position3().z() < z_min) {
-        z_min = finter.position3().z();
-      }
-      if (finter.position3().z() > z_max) {
-        z_max = finter.position3().z();
-      }
+    for (const auto& hit : KSeed->hits()) {
+      const double z = _tracker->straw(hit.strawId()).getMidPoint().z();
+      z_min = std::min(z_min, z);
+      z_max = std::max(z_max, z);
     }
 
     double lambda = fseg.loopHelix().lam();
     double pitch  = std::abs(lambda)*2.*M_PI;
-    //without intersections z_min/z_max keep their sentinel seeds, which would make nLoops meaningless
+    //without hits z_min/z_max keep their sentinel seeds, which would make nLoops meaningless
     double nLoops = (z_max > z_min && pitch > 0.) ? (z_max - z_min)/pitch : -1.;
 
     if (KSeed->caloCluster()) clE = KSeed->caloCluster()->energyDep();
