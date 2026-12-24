@@ -33,7 +33,7 @@ namespace mu2e{
                               const mpz_t& q,
                               const mpz_t& N);
 
-    // identify a non-quadratic residue of N = p * q
+    // identify a non-quadratic residue of N = p * q, modulo both p and q
     void sample_nonresidue(mpz_t x,
                           const mpz_t& p,
                           const mpz_t& q,

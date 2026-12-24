@@ -69,6 +69,19 @@ namespace mu2e{
     mpz_set_str(_x, _nonresidue.Buffer(), 10);
     mpz_set_str(_N, _modulus.Buffer(), 10);
 
+    // check the public key: N is odd, and the Jacobi symbol (x/N) is 1.
+    // otherwise, the encrypted bit could be read using N alone
+    if ((mpz_cmp_ui(_N, 1) <= 0) || mpz_even_p(_N)){
+      std::string msg = "modulus must be odd and larger than 1: "
+                      + _modulus.String();
+      throw cet::exception("GoldwasserMicaliEncrypter") << msg << std::endl;
+    }
+    if (mpz_jacobi(_x, _N) != 1){
+      std::string msg = "nonresidue must have Jacobi symbol 1: "
+                      + _nonresidue.String();
+      throw cet::exception("GoldwasserMicaliEncrypter") << msg << std::endl;
+    }
+
     // seed gmp random state from on high
     auto service = art::ServiceHandle<SeedService>();
     auto seed = static_cast<unsigned int>(service->getSeed());

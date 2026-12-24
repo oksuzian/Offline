@@ -27,7 +27,9 @@ namespace mu2e{
         return rv;
     }
 
-    // identify a non-quadratic residue of N = p * q
+    // identify a non-quadratic residue of N = p * q, modulo both p and q.
+    // a nonresidue modulo only one of them has Jacobi symbol (x/N) = -1, and
+    // the encrypted bit could then be read using N alone
     void sample_nonresidue(mpz_t x,
                           const mpz_t& p,
                           const mpz_t& q,
@@ -37,7 +39,7 @@ namespace mu2e{
 
         do{
             mpz_urandomm(x, state, N);
-        } while (is_quadratic_residue(x, p, q, N));
+        } while ((mpz_legendre(x, p) != -1) || (mpz_legendre(x, q) != -1));
     }
 
     // identify x s.t. x == 1 (mod N)
