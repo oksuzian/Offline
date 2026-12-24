@@ -45,7 +45,10 @@ physics.producers.CrvPhotons.crvStepProcessNames  : ["CrvStepsConverter"]
 #physics.producers.CrvPhotons.crvStepProcessNames  : ["Reconstruct"]
 services.ProditionsService.crvPhotonYield.useDb : true
 services.ProditionsService.crvStatus.useDb: true
-services.DbService.textFile : ["Offline/CRVConditions/data/status_nominal.txt","Offline/CRVConditions/data/photonyield_nominal.txt"]
+services.DbService.purpose : Sim_perfect
+services.DbService.version : v1_5
+services.DbService.textFile : ["Offline/CRVConditions/data/status_run1a_v01.txt","Offline/CRVConditions/data/photonyield_run1a_v01.txt"]
+#include "Offline/CRVResponse/fcl/epilog_run1a_v01.fcl"
 services.GeometryService.simulatedDetector.tool_type : "Mu2e"
 services.SeedService.baseSeed         :  773651
 services.SeedService.maxUniqueEngines :  20
