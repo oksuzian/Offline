@@ -102,7 +102,7 @@ void ParseCLI::print() {
     std::cout << "  lname      : " << ii.lname << "\n";
     std::cout << "  args       : " << (ii.args ? "t" : "f") << "\n";
     std::cout << "  help       : " << ii.helpstr << "\n";
-    std::cout << "  default    : " << ii.lname << "\n";
+    std::cout << "  default    : " << ii.defaultstr << "\n";
     std::cout << "  repeated   : " << (ii.repeated ? "t" : "f") << "\n";
     std::cout << "  required   : " << (ii.required ? "t" : "f") << "\n";
     std::cout << "  values     : \n";
@@ -338,9 +338,9 @@ int ParseCLI::autohelp() const {
         std::cout << "-" << ii.sname;
       if (!ii.sname.empty() && !ii.lname.empty())
         std::cout << ",";
-      if (!ii.sname.empty())
-        std::cout << "--" << ii.lname << "  ";
-      std::cout << ii.helpstr;
+      if (!ii.lname.empty())
+        std::cout << "--" << ii.lname;
+      std::cout << "  " << ii.helpstr;
       StringVec notes;
       if (ii.repeated)
         notes.emplace_back("repeated");
