@@ -1030,6 +1030,7 @@ int mu2e::DbTool::commitCalibrationList(DbTableCollection& coll, bool qai,
   if (rc != 0) return rc;
 
   int cid = -1;
+  std::stringstream created;  // goes to the result once it is committed
   for (auto& liveTable : coll) {
     auto const& ptr = liveTable.ptr();
     int tid = -1;
@@ -1112,15 +1113,13 @@ int mu2e::DbTool::commitCalibrationList(DbTableCollection& coll, bool qai,
       if (rc != 0) return rc;
     }
 
-    std::stringstream ss;
     if (_dryrun) {
-      ss << "would create calibration " << ptr->name() << " with "
-         << ptr->nrow() << " rows, new cid would be " << cid << std::endl;
+      created << "would create calibration " << ptr->name() << " with "
+              << ptr->nrow() << " rows, new cid would be " << cid << std::endl;
     } else {
-      ss << "created calibration for " << ptr->name() << " with " << ptr->nrow()
-         << " rows, new cid is " << cid << std::endl;
+      created << "created calibration for " << ptr->name() << " with "
+              << ptr->nrow() << " rows, new cid is " << cid << std::endl;
     }
-    _result.append(ss.str());
   }
 
   if (_dryrun) {
@@ -1130,6 +1129,7 @@ int mu2e::DbTool::commitCalibrationList(DbTableCollection& coll, bool qai,
   }
   rc = _sql.execute(command, result);
   if (rc != 0) return rc;
+  _result.append(created.str());
 
   rc = _sql.disconnect();
   if (rc != 0) return rc;
@@ -1236,10 +1236,10 @@ int mu2e::DbTool::commitIov(int& iid, int cid, std::string iovtext) {
     ss << "new IID is " << result;
     command = "COMMIT;";
   }
-  _result.append(ss.str());
 
   rc = _sql.execute(command, result);
   if (rc) return rc;
+  _result.append(ss.str());
 
   rc = _sql.disconnect();
 
@@ -1342,7 +1342,6 @@ int mu2e::DbTool::commitGroup(int& gid, std::vector<int> iids) {
   } else {
     ss << "new GID is " << result;
   }
-  _result.append(ss.str());
 
   // now insert each iid into grouplists
   for (auto iid : iids) {
@@ -1364,6 +1363,7 @@ int mu2e::DbTool::commitGroup(int& gid, std::vector<int> iids) {
   }
   rc = _sql.execute(command, result);
   if (rc) return rc;
+  _result.append(ss.str());
 
   rc = _sql.disconnect();
 
@@ -1489,7 +1489,6 @@ int mu2e::DbTool::commitAdhocTable(DbTable::cptr_t const& ptr, bool admin) {
     ss << "inserts for " << ptr->name() << " with " << ptr->nrow()
        << " rows" << std::endl;
   }
-  _result.append(ss.str());
 
   if (_dryrun) {
     command = "ROLLBACK;";
@@ -1498,6 +1497,7 @@ int mu2e::DbTool::commitAdhocTable(DbTable::cptr_t const& ptr, bool admin) {
   }
   rc = _sql.execute(command, result);
   if (rc != 0) return rc;
+  _result.append(ss.str());
 
   rc = _sql.disconnect();
   if (rc != 0) return rc;
@@ -1707,7 +1707,6 @@ int mu2e::DbTool::commitExtension(int& eid, std::string purpose,
   } else {
     ss << "new EID is " << eid << "\n";
   }
-  _result.append(ss.str());
 
   for (auto g : gids) {
     command = "INSERT INTO val.extensionlists (eid,gid) VALUES (" +
@@ -1720,7 +1719,6 @@ int mu2e::DbTool::commitExtension(int& eid, std::string purpose,
     }
   }
 
-  ss.str("");
   if (_dryrun) {
     ss << "would have committed " << gids.size() << " groups to extensionlist "
        << std::endl;
@@ -1728,18 +1726,15 @@ int mu2e::DbTool::commitExtension(int& eid, std::string purpose,
     ss << "committed " << gids.size() << " groups to extensionlist "
        << std::endl;
   }
-  _result.append(ss.str());
 
   DbVersion newversion(ver.purpose(), ver.major(), ver.minor(), emax);
 
-  ss.str("");
   if (_dryrun) {
     ss << "new largest verison would be " << newversion.to_string("_")
        << std::endl;
   } else {
     ss << "new largest verison is " << newversion.to_string("_") << std::endl;
   }
-  _result.append(ss.str());
 
   if (_dryrun) {
     command = "ROLLBACK;";
@@ -1749,6 +1744,7 @@ int mu2e::DbTool::commitExtension(int& eid, std::string purpose,
 
   rc = _sql.execute(command, result);
   if (rc) return rc;
+  _result.append(ss.str());
 
   rc = _sql.disconnect();
 
@@ -1797,7 +1793,6 @@ int mu2e::DbTool::commitTable() {
   } else {
     ss << "new TID is " << result;
   }
-  _result.append(ss.str());
 
   if (_dryrun) {
     command = "ROLLBACK;";
@@ -1806,6 +1801,7 @@ int mu2e::DbTool::commitTable() {
   }
   rc = _sql.execute(command, result);
   if (rc) return rc;
+  _result.append(ss.str());
 
   rc = _sql.disconnect();
 
@@ -1904,10 +1900,10 @@ int mu2e::DbTool::commitList() {
        << " with " << ntid << " list entries " << std::endl;
     command = "COMMIT;";
   }
-  _result.append(ss.str());
 
   rc = _sql.execute(command, result);
   if (rc) return rc;
+  _result.append(ss.str());
 
   rc = _sql.disconnect();
 
@@ -1959,10 +1955,10 @@ int mu2e::DbTool::commitPurpose() {
     ss << "new PID is " << result;
     command = "COMMIT;";
   }
-  _result.append(ss.str());
 
   rc = _sql.execute(command, result);
   if (rc) return rc;
+  _result.append(ss.str());
 
   rc = _sql.disconnect();
 
@@ -2096,10 +2092,10 @@ int mu2e::DbTool::commitVersion() {
     ss << "new VID is " << result;
     command = "COMMIT;";
   }
-  _result.append(ss.str());
 
   rc = _sql.execute(command, result);
   if (rc) return rc;
+  _result.append(ss.str());
 
   rc = _sql.disconnect();
 
