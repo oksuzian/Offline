@@ -496,16 +496,10 @@ void CosmicTrackFit::ConvertFitToDetectorFrame(TrackAxes axes, XYZVectorF Positi
       tseed._track.MinuitEquation.Pos = XYZVectorF(tseed._track.MinuitParams.A0,tseed._track.MinuitParams.B0,0);
       tseed._track.MinuitEquation.Dir = XYZVectorF(tseed._track.MinuitParams.A1,tseed._track.MinuitParams.B1,1);
 
+      // both stages of the fit flag the hits they reject
       unsigned int n_outliers = 0;
-      if(endresult.FullFitEndTimeResiduals.size() >0){
-        for(unsigned i = 0; i< endresult.FullFitEndTimeResiduals.size()-1; i++){
-          if( endresult.FullFitEndTimeResiduals[i] > _maxTres or isnan(endresult.FullFitEndTimeResiduals[i])==true){
-            n_outliers +=1;
-            tseed._straw_chits[i]._flag.merge(StrawHitFlag::outlier);
-
-          }
-        }
-
+      for(auto const& chit : tseed._straw_chits){
+        if(chit._flag.hasAnyProperty(StrawHitFlag::outlier)) n_outliers +=1;
       }
       if( n_outliers  > _n_outliers) {
         tseed._track.minuit_converged = false;

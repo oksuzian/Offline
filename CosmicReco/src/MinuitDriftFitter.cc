@@ -117,6 +117,7 @@ FitResult DoFit(int const& _diag, CosmicTrackSeed& tseed, StrawResponse const& s
 
   // Cut on Gaussian results remove "bad" hits
   ComboHitCollection passed_hits;
+  std::vector<size_t> passed_index; // where each passed hit is in the seed
 
   for (size_t i = 0; i < tseed._straw_chits.size(); i++) {
     double gauss_end_doca =
@@ -128,6 +129,7 @@ FitResult DoFit(int const& _diag, CosmicTrackSeed& tseed, StrawResponse const& s
     FitResult.GaussianEndDOCAs.push_back(gauss_end_doca);
     if (gauss_end_doca < max_doca and gauss_end_time_residual < maxTres) {
       passed_hits.push_back(tseed._straw_chits[i]);
+      passed_index.push_back(i);
     } else {
       tseed._straw_chits[i]._flag.merge(StrawHitFlag::outlier);
     }
@@ -178,7 +180,7 @@ FitResult DoFit(int const& _diag, CosmicTrackSeed& tseed, StrawResponse const& s
       double start_doca =
           fit.calculate_DOCA(passed_hits[i], seed[0], seed[1], seed[2], seed[3], tracker);
       double start_time_residual =
-          fit.TimeResidual(start_doca, srep, seed[4], tseed._straw_chits[i], tracker);
+          fit.TimeResidual(start_doca, srep, seed[4], passed_hits[i], tracker);
       double end_doca =
           fit.calculate_DOCA(passed_hits[i], FitResult.bestfit[0], FitResult.bestfit[1],
                              FitResult.bestfit[2], FitResult.bestfit[3], tracker);
@@ -186,6 +188,9 @@ FitResult DoFit(int const& _diag, CosmicTrackSeed& tseed, StrawResponse const& s
                                          FitResult.bestfit[2], FitResult.bestfit[3], tracker);
       double end_time_residual =
           fit.TimeResidual(end_doca, srep, FitResult.bestfit[4], passed_hits[i], tracker);
+      if (end_time_residual > maxTres or isnan(end_time_residual)) {
+        tseed._straw_chits[passed_index[i]]._flag.merge(StrawHitFlag::outlier);
+      }
 
       FitResult.StartDOCAs.push_back(start_doca);
       FitResult.StartTimeResiduals.push_back(start_time_residual);
