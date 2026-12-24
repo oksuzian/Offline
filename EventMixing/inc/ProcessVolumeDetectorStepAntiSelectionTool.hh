@@ -43,11 +43,11 @@ namespace mu2e{
         };
         fhicl::OptionalAtom<double> energy_lo{
           fhicl::Name("minimum_energy"),
-          fhicl::Comment("Steps of particles descendent from a particle of below this energy are removed")
+          fhicl::Comment("Steps of particles descendent from a particle with total energy above this are removed, if they also match the other settings")
         };
         fhicl::OptionalAtom<double> energy_hi{
           fhicl::Name("maximum_energy"),
-          fhicl::Comment("Steps of particles descendent from a particle of above this energy are removed")
+          fhicl::Comment("Steps of particles descendent from a particle with total energy below this are removed, if they also match the other settings")
         };
       };
 
