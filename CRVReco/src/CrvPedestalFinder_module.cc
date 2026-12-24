@@ -183,7 +183,9 @@ namespace mu2e
   void CrvPedestalFinder::analyze(const art::Event& event)
   {
     art::Handle<CrvDigiCollection> crvDigiCollection;
-    if(!event.getByLabel(_crvDigiModuleLabel,(_useNZS?"NZS":""),crvDigiCollection)) return;
+    if(!event.getByLabel(_crvDigiModuleLabel,(_useNZS?"NZS":""),crvDigiCollection))
+      throw cet::exception("CrvPedestalFinder") << "No CrvDigiCollection of module " << _crvDigiModuleLabel
+                                                << (_useNZS?" with the instance name NZS":"") << " found. Check useNZS.\n";
 
     if(_first)
     {

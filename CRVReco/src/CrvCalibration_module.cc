@@ -236,7 +236,9 @@ namespace mu2e
   void CrvCalibration::analyze(const art::Event& event)
   {
     art::Handle<CrvRecoPulseCollection> crvRecoPulseCollection;
-    if(!event.getByLabel(_crvRecoPulsesModuleLabel,(_useNZS?"NZS":""),crvRecoPulseCollection)) return;
+    if(!event.getByLabel(_crvRecoPulsesModuleLabel,(_useNZS?"NZS":""),crvRecoPulseCollection))
+      throw cet::exception("CrvCalibration") << "No CrvRecoPulseCollection of module " << _crvRecoPulsesModuleLabel
+                                             << (_useNZS?" with the instance name NZS":"") << " found. Check useNZS.\n";
 
     //find the invalid channels from first event
     //need to assume that this list stays constant over the entire run
