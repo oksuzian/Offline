@@ -1,5 +1,6 @@
 #include "Offline/DbService/inc/EpicsTool.hh"
 #include "Offline/DbService/inc/DbIdList.hh"
+#include "Offline/DbTables/inc/DbUtil.hh"
 #include "Offline/GeneralUtilities/inc/TimeUtility.hh"
 #include "Offline/GeneralUtilities/inc/splitString.hh"
 #include "cetlib_except/exception.h"
@@ -56,16 +57,17 @@ EpicsVar::EpicsVec EpicsTool::get(std::string const& name,
         << "EpicsTool::get could not lookup data for channel id " << id << "\n";
   }
 
-  // the table is delivered with rows separated by \n, split them
-  StringVec rows = splitString(tcsv, "\n", "\"", "\\", true, false);
+  // the table is delivered with rows separated by \n, split them.
+  // String values with a comma, quote or \n are in quotes, which are kept here
+  StringVec rows = DbUtil::splitCsvLines(tcsv);
 
   for (auto const& csv : rows) {
     // Example csv:
     // channel_id,smpl_time,nanosecs,severity_id,status_id,num_val,float_val,str_val,datatype
     // 642,2022-05-05 14:10:02.089404-05:00,89404264,5,9,None,55.0,None, ,None
 
-    // split on commas
-    StringVec sv = splitString(csv);
+    // split on commas, except in quotes
+    StringVec sv = DbUtil::splitCsv(csv, true);
 
     if (sv.size() != 10) {
       throw cet::exception("EPICSTOOL_BAD_CSV")
@@ -88,7 +90,7 @@ EpicsVar::EpicsVec EpicsTool::get(std::string const& name,
     } else if (sv[5] == "None" && sv[7] == "None") {
       value = std::stod(sv[6]);
     } else if (sv[5] == "None" && sv[6] == "None") {
-      value = sv[7];
+      value = DbUtil::simplfyQeString(sv[7]);
     } else {
       throw cet::exception("EPICSTOOL_BAD_CSV_ROW")
           << " EpicsTool::get could not parse csv row:\n"
