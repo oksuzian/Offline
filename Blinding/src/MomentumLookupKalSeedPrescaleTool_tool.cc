@@ -34,7 +34,8 @@ namespace mu2e{
     }
 
     // if no intersectiojn found, then force-zero the upstream rv
-    auto rv = 0.1 * _xmin;
+    // with a value below the lookup table
+    auto rv = _xmin - 1.0;
     if (adequate){
       rv = intersection.mom();
     }
