@@ -97,6 +97,14 @@ namespace mu2e{
                             const mpz_t& p,
                             const mpz_t& q,
                             const mpz_t& N){
+        // an encrypted bit is either a square modulo both primes, or neither
+        int lp = mpz_legendre(encrypted, p);
+        int lq = mpz_legendre(encrypted, q);
+        if ((lp == 0) || (lp != lq)){
+            std::string msg = "number to decrypt was not encrypted with this key";
+            throw cet::exception("GMPRoutines") << msg << std::endl;
+        }
+
         unsigned int rv = 1;
         if (is_quadratic_residue(encrypted, p, q, N)){
             rv = 0;

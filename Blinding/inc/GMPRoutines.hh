@@ -63,6 +63,7 @@ namespace mu2e{
                     gmp_randstate_t state);
 
     // apply Goldwasser-Micali decryption for a single bit; N = p * q
+    // throws if the input cannot have been encrypted with this key
     unsigned int gm_decrypt(mpz_t encrypted,
                             const mpz_t& p,
                             const mpz_t& q,
