@@ -148,8 +148,13 @@ double FullDriftFit::InterpolatePDF(double const& time_residual, double const& s
   if (bin_tau >= N_taubins - 1) {
     bin_tau = N_taubins - 2;
   }
+  if (bin_tau < 0) {
+    bin_tau = 0;
+  }
 
-  double tau_d = (tau - (bin_tau * this->delta_Tau + this->Min_tau)) / (this->delta_Tau);
+  // tau is below the table for hits more than about 0.6 mm from the wire: use the first entry
+  double tau_d =
+      std::max(0., (tau - (bin_tau * this->delta_Tau + this->Min_tau)) / (this->delta_Tau));
   int bin_t = (time_residual - this->Min_t) / (this->delta_T);
 
   if (bin_t >= N_tbins - 1) {
@@ -279,7 +284,7 @@ double FullDriftFit::operator()(const std::vector<double>& x) const {
     llike -= log(pdf_val);
   }
 
-  for (int i = 0; i < 7; i++) {
+  for (int i = 0; i < this->nparams; i++) {
     if (this->constraints[i] > 0) {
       llike += pow((x[i] - this->constraint_means[i]) / this->constraints[i], 2);
     }
