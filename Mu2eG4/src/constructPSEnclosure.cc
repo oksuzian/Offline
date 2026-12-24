@@ -31,6 +31,7 @@
 #include "Geant4/G4Cons.hh"
 #include "Geant4/G4Tubs.hh"
 #include "Geant4/G4Box.hh"
+#include "Geant4/G4IntersectionSolid.hh"
 #include "Geant4/G4SubtractionSolid.hh"
 #include "Geant4/G4UnionSolid.hh"
 
@@ -467,6 +468,60 @@ namespace mu2e {
                     forceAuxEdgeVisible,
                     placePV,
                     doSurfaceCheck);
+
+      // The pipe bores and the window frames belong to the vacuum, up to the windows
+      G4Material* vacuumMaterial = findMaterialOrThrow(psv->vacuum().materialName());
+      for(unsigned iwindow = 0; iwindow<pse->nWindows(); ++iwindow) {
+        const Tube& pipe = pse->windowPipes()[iwindow];
+        const CLHEP::Hep3Vector windowOrigin = pse->windows()[iwindow].originInMu2e() - coneOrigin;
+        // z of the pipe end at the window, as cut above
+        const double zPipeEnd = windowOrigin.z() + pse->windows()[iwindow].getTubsParams().zHalfLength() + 0.01;
+
+        // Bore: from the pipe end to the outer profile of the end plate, where PSEnclosureShellVacuum begins
+        VolumeInfo bore;
+        bore.name = "PSEnclosurePipeVac_" + std::to_string(iwindow+1);
+        const double boreHalfLength = 0.5*(polycone.zPlanes().back() - zPipeEnd); // the profile cuts it shorter for pipes off the axis
+        const CLHEP::Hep3Vector boreOrigin(windowOrigin.x(), windowOrigin.y(), zPipeEnd + boreHalfLength);
+        G4Box* boreBox = new G4Box(bore.name+"_box", 10.*pipe.outerRadius(), 10.*pipe.outerRadius(), boreHalfLength);
+        G4Tubs* boreTube = new G4Tubs(bore.name+"_tube", 0., pipe.innerRadius(), pipe.halfLength(), 0., CLHEP::twopi);
+        AntiLeakRegistry& reg = art::ServiceHandle<Mu2eG4Helper>()->antiLeakRegistry();
+        CLHEP::HepRotation* matrix = reg.add(CLHEP::HepRotation(pipe.rotation()));
+        bore.solid = new G4IntersectionSolid(bore.name+"_cut", boreBox, boreTube,
+                                             matrix, pipe.originInMu2e() - coneOrigin - boreOrigin);
+        bore.solid = new G4SubtractionSolid(bore.name, bore.solid, outsidecone, nullptr, -boreOrigin);
+        finishNesting(bore,
+                      vacuumMaterial,
+                      nullptr,
+                      coneOrigin + boreOrigin - parent.centerInMu2e() + extraOffset,
+                      parent.logical,
+                      0,
+                      PSVacuumIsVisible,
+                      G4Colour::Black(),
+                      PSVacuumIsSolid,
+                      forceAuxEdgeVisible,
+                      placePV,
+                      doSurfaceCheck);
+
+        // With a frame the window sits at the outside of the frame: fill the space between it and the pipe end
+        if(pse->hasWindowFrames()[iwindow]) {
+          const Tube& frame = pse->wFramesIn()[iwindow];
+          const double zWindow = windowOrigin.z() - 2.*frame.getTubsParams().zHalfLength() + 0.01;
+          const CLHEP::Hep3Vector center(windowOrigin.x(), windowOrigin.y(), 0.5*(zWindow + zPipeEnd));
+          nestTubs("PSEnclosureFrameVac_" + std::to_string(iwindow+1),
+                   TubsParams(0., frame.innerRadius(), 0.5*(zPipeEnd - zWindow)),
+                   vacuumMaterial,
+                   nullptr,
+                   coneOrigin + center - parent.centerInMu2e() + extraOffset,
+                   parent,
+                   0,
+                   PSVacuumIsVisible,
+                   G4Colour::Black(),
+                   PSVacuumIsSolid,
+                   forceAuxEdgeVisible,
+                   placePV,
+                   doSurfaceCheck);
+        }
+      }
 
     }
     verbosityLevel
