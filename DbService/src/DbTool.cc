@@ -1404,24 +1404,35 @@ int mu2e::DbTool::commitAdhoc() {
     return 2;
   }
 
-  for (auto lt : coll) {
-    auto ptr = lt.ptr();
-    rc = commitAdhocTable(ptr,_admin);
-  } // end loop over tables in file
+  rc = commitAdhocList(coll, _admin);
 
   return rc;
 
 }
 
 // ****************************************  commitAdhocTable
+// the list insert has the core function, so if a single table,
+// put it in a list
 
 int mu2e::DbTool::commitAdhocTable(DbTable::cptr_t const& ptr, bool admin) {
+  DbTableCollection coll;
+  coll.emplace_back(DbLiveTable(mu2e::DbIoV(), ptr));
+  return commitAdhocList(coll, admin);
+}
+
+// ****************************************  commitAdhocList
+// all tables are committed in one transaction
+
+int mu2e::DbTool::commitAdhocList(DbTableCollection const& coll, bool admin) {
 
   int rc;
 
-  if(ptr->type() != DbTable::Adhoc) {
-    std::cout << "ERROR - print-adhoc table was not ad-hoc type" << std::endl;
-    return 1;
+  for (auto const& lt : coll) {
+    if(lt.table().type() != DbTable::Adhoc) {
+      std::cout << "ERROR - commit-adhoc table " << lt.table().name()
+                << " was not ad-hoc type" << std::endl;
+      return 1;
+    }
   }
 
   rc = _sql.connect();
@@ -1435,60 +1446,64 @@ int mu2e::DbTool::commitAdhocTable(DbTable::cptr_t const& ptr, bool admin) {
   rc = _sql.execute(command, result);
   if (rc != 0) return rc;
 
-  command = "SET ROLE val_role;";
-  rc = _sql.execute(command, result);
-  if (rc != 0) return rc;
-
-  // devine the schema name from the first dot field of the dbname
-  std::string dbname = ptr->dbname();
-  size_t dpos = dbname.find(".");
-  if (dpos == std::string::npos) {
-    std::cout << "DbTool::commitAdhocTable could not decode schema from "
-              << dbname << std::endl;
-    return 1;
-  }
-  std::string schema = dbname.substr(0, dpos);
-
-  // inserting into a detector schema is done by the detector role
-  // or overridden by admin
-  if (admin) {
-    command = "SET ROLE admin_role;";
-  } else {
-    // the tst schema is written by val role, just to remove one more role
-    // with a duplicate membership
-    if (schema == "tst") {
-      command = "SET ROLE val_role;";
-    } else {
-      command = "SET ROLE " + schema + "_role;";
-    }
-  }
-  rc = _sql.execute(command, result);
-  if (rc != 0) return rc;
-
-  // insert table values
-  std::string csv = ptr->csv();
-  std::vector<std::string> lines = DbUtil::splitCsvLines(csv);
-  for (auto line : lines) {
-    std::string cline = DbUtil::sqlLine(line);
-    command = "INSERT INTO " + ptr->dbname() + "( " + ptr->query() +
-      ",create_time,create_user) VALUES (" + cline +
-      ",CURRENT_TIMESTAMP,SESSION_USER);";
-    rc = _sql.execute(command, result);
-    if (_verbose > 9) {
-      std::cout << command << std::endl;
-      std::cout << result << std::endl;
-    }
-    if (rc != 0) return rc;
-  }
-
   std::stringstream ss;
-  if (_dryrun) {
-    ss << "would insert " << ptr->nrow() << " new rows to "
-       << ptr->name() << std::endl;
-  } else {
-    ss << "inserts for " << ptr->name() << " with " << ptr->nrow()
-       << " rows" << std::endl;
-  }
+  for (auto const& lt : coll) {
+    auto const& ptr = lt.ptr();
+
+    command = "SET ROLE val_role;";
+    rc = _sql.execute(command, result);
+    if (rc != 0) return rc;
+
+    // devine the schema name from the first dot field of the dbname
+    std::string dbname = ptr->dbname();
+    size_t dpos = dbname.find(".");
+    if (dpos == std::string::npos) {
+      std::cout << "DbTool::commitAdhocTable could not decode schema from "
+                << dbname << std::endl;
+      return 1;
+    }
+    std::string schema = dbname.substr(0, dpos);
+
+    // inserting into a detector schema is done by the detector role
+    // or overridden by admin
+    if (admin) {
+      command = "SET ROLE admin_role;";
+    } else {
+      // the tst schema is written by val role, just to remove one more role
+      // with a duplicate membership
+      if (schema == "tst") {
+        command = "SET ROLE val_role;";
+      } else {
+        command = "SET ROLE " + schema + "_role;";
+      }
+    }
+    rc = _sql.execute(command, result);
+    if (rc != 0) return rc;
+
+    // insert table values
+    std::string csv = ptr->csv();
+    std::vector<std::string> lines = DbUtil::splitCsvLines(csv);
+    for (auto line : lines) {
+      std::string cline = DbUtil::sqlLine(line);
+      command = "INSERT INTO " + ptr->dbname() + "( " + ptr->query() +
+        ",create_time,create_user) VALUES (" + cline +
+        ",CURRENT_TIMESTAMP,SESSION_USER);";
+      rc = _sql.execute(command, result);
+      if (_verbose > 9) {
+        std::cout << command << std::endl;
+        std::cout << result << std::endl;
+      }
+      if (rc != 0) return rc;
+    }
+
+    if (_dryrun) {
+      ss << "would insert " << ptr->nrow() << " new rows to "
+         << ptr->name() << std::endl;
+    } else {
+      ss << "inserts for " << ptr->name() << " with " << ptr->nrow()
+         << " rows" << std::endl;
+    }
+  }  // end loop over tables
 
   if (_dryrun) {
     command = "ROLLBACK;";

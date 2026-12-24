@@ -80,6 +80,7 @@ class DbTool {
                       std::vector<int> gids = std::vector<int>());
   int commitAdhoc();
   int commitAdhocTable(DbTable::cptr_t const& ptr, bool admin = false);
+  int commitAdhocList(DbTableCollection const& coll, bool admin = false);
   int commitTable();
   int commitList();
   int commitPurpose();
