@@ -22,7 +22,7 @@ class SimParticlePrinter : public ProductPrinter {
     fhicl::Atom<float> pCut{fhicl::Name("pCut"),
                             fhicl::Comment("momentum cut on all particles"),
                             -1};
-    fhicl::Atom<float> emPCut{fhicl::Name("emPcut"),
+    fhicl::Atom<float> emPCut{fhicl::Name("emPCut"),
                               fhicl::Comment("momentum cut on EM particles"),
                               -1};
     fhicl::Atom<bool> primaryOnly{
