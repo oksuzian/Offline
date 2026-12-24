@@ -190,6 +190,7 @@ void art::CaloHitsFromDTCEvents::produce(Event& event) {
   pulseMap_.clear();
 
   art::EventNumber_t eventNumber = event.event();
+  total_events++;
 
   mu2e::CalDAQMap const& calodaqconds = _calodaqconds_h.get(event.id());
   mu2e::CalCalib const& calCalib = _caloCalib_h.get(event.id());
@@ -224,7 +225,7 @@ void art::CaloHitsFromDTCEvents::produce(Event& event) {
 
   if (numCalDecoders == 0) {
     if (diagLevel_ > 0) {
-      std::cout << "[CaloDigiFromDTCEvents::produce] found no Calorimeter decoders!" << std::endl;
+      std::cout << "[CaloHitsFromDTCEvents::produce] found no Calorimeter decoders!" << std::endl;
     }
     // Must put empty vectors anyway
     event.put(std::move(int_info));
@@ -287,7 +288,7 @@ void art::CaloHitsFromDTCEvents::analyze_calorimeter_(
           failure_counter[errorCode]++;
           total_hits_bad++;
           if (diagLevel_ > 1) {
-            std::cout << "[CaloDigisFromDataDecoders] BAD calo hit! DTC: " << dtcID
+            std::cout << "[CaloHitsFromDTCEvents] BAD calo hit! DTC: " << dtcID
                       << ", ROC: " << iROC << ", hit number: " << hitIdx
                       << " [failure code: " << errorCode << "]" << std::endl;
             caloDAQUtil_.printCaloPulse(thisHitPacket);
@@ -367,7 +368,7 @@ void art::CaloHitsFromDTCEvents::analyze_calorimeter_(
           failure_counter[errorCode]++;
           total_hits_bad++;
           if (diagLevel_ > 1) {
-            std::cout << "[CaloDigisFromDataDecoders] BAD calo hit! DTC: " << dtcID
+            std::cout << "[CaloHitsFromDTCEvents] BAD calo hit! DTC: " << dtcID
                       << ", ROC: " << iROC << ", hit number: " << hitIdx
                       << " [failure code: " << errorCode << "]" << std::endl;
             caloDAQUtil_.printCaloPulse(thisHitPacket);
