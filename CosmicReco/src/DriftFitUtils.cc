@@ -83,7 +83,7 @@ using namespace mu2e;
         double drift_distance =
         _srep.driftTimeToDistance(straw_id, chit.driftTime(),
                                   phi);
-        double residual = (PCA.LRambig() * PCA.dca()) - drift_distance;
+        double residual = PCA.dca() - drift_distance;
         return residual;
 }
 
