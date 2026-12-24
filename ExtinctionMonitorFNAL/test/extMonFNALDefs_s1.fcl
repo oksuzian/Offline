@@ -4,8 +4,13 @@ source : {
 }
 
 physics.producers.generate : {
-    module_type   : EventGenerator
-    inputfile     : "Offline/ExtinctionMonitorFNAL/test/genconfig_extMonFNAL.txt"
+    module_type              : PrimaryProtonGun
+    beamDisplacementOnTarget : [0.,0.,0.]
+    beamSpotSigma            : 1.
+    czmin                    : -1.
+    czmax                    : -1.
+    tmin                     : 0.
+    tmax                     : 0.
 }
 
 physics.producers.g4run.generatorModuleLabel : "generate"
