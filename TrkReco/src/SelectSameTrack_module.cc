@@ -153,7 +153,7 @@ namespace mu2e {
               auto sectrkiinter = secks.intersections().end();
               for(auto seciinter = secks.intersections().begin(); seciinter != secks.intersections().end(); ++seciinter){
                 auto const& secinter = *seciinter;
-                if(secinter.surfaceId() == compsurf_ && secinter.momentum3().Z()*compdir_.dzdt() > 0.0){ // correct surface and direction
+                if(secinter.surfaceId() == compsurf_ && secinter.momentum3().Z()*compdir_.dzdt() >= 0.0){ // correct surface and direction
                   if(debug_ > 1) std::cout << "Found secondary intersection mom " << secinter.momentum3() << " time " << secinter.time() << std::endl;
                   sectrkiinter = seciinter;
                   break;
