@@ -65,7 +65,7 @@ physics: {
         caloHitCollection     : CaloHitMaker
         caloClusterCollection : CaloClusterMaker
         caloHitTruth    : CaloHitTruthMatch
-        vdCollection        : virtualdetector
+        vdCollection        : "g4run:virtualdetector"
         caloClusterTruth  : CaloClusterTruthMatch
 
             }
