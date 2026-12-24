@@ -77,12 +77,12 @@ namespace mu2e {
   }
 
   bool PionFilter::filter(art::Event& evt) {
-      if(isNull_) return true;
       bool passed = false;
       const auto simh = evt.getValidHandle<SimParticleCollection>(simsToken_);
       const PhysicsParams& gc = *GlobalConstantsHandle<PhysicsParams>();
       const std::vector<int> decayOffCodes = {PDGCode::pi_plus, PDGCode::pi_minus};
       int npions(0);
+      std::vector<double> selectedWeights;
       for(const auto& aParticle : *simh){
         const art::Ptr<SimParticle> pp(simh, aParticle.first.asUint());
 
@@ -99,13 +99,19 @@ namespace mu2e {
           // check additional filters
           if(globalTime > tmin_ and globalTime < tmax_ ){
             passed = true;
-            selected_.add(weight);
+            selectedWeights.push_back(weight);
           }
         }
       }
 
       // check global filters
       passed &= maxPions_ < 0 || npions <= maxPions_;
+
+      // only count the selected pions of events that pass
+      if(passed || isNull_) {
+        for(const double weight : selectedWeights) selected_.add(weight);
+      }
+      if(isNull_) return true;
 
       // return the result
       return passed;
