@@ -33,7 +33,7 @@ CosmicReco : { @table::CosmicReco
       @table::TrkPatRec.TimeClusterFinder
       ComboHitCollection     : "makePH"
       CaloClusterCollection  : "notUsed"
-      maxdPhi                : 10.0
+      MaxdPhi                : 10.0
       RefineClusters         : false
       PrefilterCluster       : false
       UseCaloCluster         : false
