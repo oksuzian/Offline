@@ -11,6 +11,7 @@ namespace mu2e{
   class KalSeedPrescaleTool{
     public:
       KalSeedPrescaleTool() = default;
+      virtual ~KalSeedPrescaleTool() = default;
       double AcceptanceRate(const KalSeed&);
 
     protected:
