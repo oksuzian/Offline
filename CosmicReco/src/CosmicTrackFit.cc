@@ -93,6 +93,12 @@ namespace mu2e
               return sortedPoints;
    }
 
+  // direction in the frame of the hits of a line with slopes a1, b1 fitted along the given axes
+  static XYZVectorF FittedDirection(double a1, double b1, TrackAxes const& axes){
+      XYZVectorF dir = a1*axes._XDoublePrime + b1*axes._YDoublePrime + axes._ZPrime;
+      return dir.Unit();
+  }
+
   /*-------------Line Direction-------------------------//
     Range of methods for finding track directions - some are redundent-check!
   //----------------------------------------------*/
@@ -191,7 +197,7 @@ namespace mu2e
      //Step 1: Get Initial Estimate of track direction
      XYZVectorF ZPrime;
      if (_useTSeedDirection){
-       ZPrime = tseed._track.FitEquation.Dir;
+       ZPrime = tseed._track.FitEquation.Dir.Unit();
      }else{
        ZPrime = InitLineDirection(ch0, chN);
      }
@@ -212,11 +218,9 @@ namespace mu2e
       double a1 = S.GetAlphaX()[1][0];
       double b0 = S.GetAlphaY()[0][0];
       double b1 = S.GetAlphaY()[1][0];
-      XYZVectorF Direction(a1,b1,1);
-      XYZVectorF UpdatedTrackDirection =Direction.Unit();
 
       //Step 4: Update axes and store them as initial axes for plotting
-      ZPrime = UpdatedTrackDirection;
+      ZPrime = FittedDirection(a1, b1, InitAxes);
       TrackAxes Axes = ParametricFit::GetTrackAxes(ZPrime);
       TrackParams InitParams(a0,a1,b0,b1);
 
@@ -250,7 +254,7 @@ namespace mu2e
               }
              //Step 8: Remove previous sums and use previously stored axes from updated last iteration:
              S_niteration.clear();
-             Axes = ParametricFit::GetTrackAxes(cosmictrack->FitParams.Direction());
+             Axes = ParametricFit::GetTrackAxes(ZPrime);
              cosmictrack->set_niter(niter );
              for (size_t f4=0; f4 < nHits; ++f4){
 
@@ -266,12 +270,10 @@ namespace mu2e
           b0 = S_niteration.GetAlphaY()[0][0];
           b1 = S_niteration.GetAlphaY()[1][0];
 
-              //Step 9: Get new direction:
-           //XYZVectorF DirectionSecond(a1,b1,1);
-           //XYZVectorF UpdatedTrackDirectionSecond = DirectionSecond.Unit();
+              //Step 9: Get new direction, for the axes of the next iteration:
+           ZPrime = FittedDirection(a1, b1, Axes);
 
-            //Step 10 - Get New Axes:
-            //Axes = ParametricFit::GetTrackAxes(UpdatedTrackDirectionSecond);
+            //Step 10: Store the axes of these parameters:
            cosmictrack->SetFitCoordSystem(Axes);
            //Step 11: Update Parameters:
            TrackParams FitParams(a0,a1,b0,b1);
