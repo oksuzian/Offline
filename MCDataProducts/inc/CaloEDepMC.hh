@@ -35,7 +35,7 @@ namespace mu2e {
           art::Ptr<SimParticle> sim_;
           float                 eDep_;
           float                 eDepG4_;
-          float                 time_;
+          float                 time_; // time of the earliest energy deposit
           float                 momentumIn_; //the momentum of the SimParticle when entering in the disk
           MCRelationship        rel_;
    };
