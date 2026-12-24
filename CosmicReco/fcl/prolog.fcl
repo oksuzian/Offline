@@ -11,7 +11,7 @@ CosmicReco : {
       DoNotUseFlag : "Outlier"
       minNStrawHits : 2
       minNComboHits : 8
-      Noutliers : 2
+      Noutliers : 5
       maxNiter : 1000
       minNHitsTimeCluster : 0
       MaxSeedChi2DOF : 2.5
