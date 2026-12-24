@@ -300,6 +300,12 @@ void art::CaloDigiFromDTCEvents::analyze_calorimeter_(
 
 void art::CaloDigiFromDTCEvents::endJob() {
 
+  if (total_hits_bad > total_hits_good) {
+    mf::LogWarning("CaloDigiFromDTCEvents")
+        << total_hits_bad << " of " << total_hits << " calorimeter hits were rejected as damaged."
+        << " Is dataType " << data_type_ << " the format of this data?";
+  }
+
   if (diagLevel_ > 0) {
     std::cout << "\n ----- [CaloDigiFromDTCEvents] Decoding errors summary ----- " << std::endl;
     std::cout << "Total events: " << total_events << std::endl;
