@@ -360,6 +360,17 @@
  <class name="art::Wrapper<mu2e::CrvCoincidenceClusterCollection>" />
  <class name="art::Ptr<mu2e::CrvCoincidenceCluster>" />
 
+<!-- Files written between September 2023 and March 2026 have this flag as _twoReadoutSides -->
+<ioread sourceClass="mu2e::CrvCoincidenceCluster"
+        source="bool _twoReadoutSides"
+        checksum="[0x5a8eb8b8]"
+        targetClass="mu2e::CrvCoincidenceCluster"
+        target="_hitPosAndTimeCalculated">
+<![CDATA[
+  _hitPosAndTimeCalculated = onfile._twoReadoutSides;
+]]>
+</ioread>
+
  <class name="mu2e::TrkCrvLayerProbe" />
  <class name="std::vector<mu2e::TrkCrvLayerProbe>" />
  <class name="mu2e::TrkCrvXing" />
