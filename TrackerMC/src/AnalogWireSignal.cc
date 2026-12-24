@@ -6,7 +6,7 @@
 #include "Offline/TrackerMC/inc/AnalogWireSignal.hh"
 
 namespace mu2e{
-  AnalogWireSignal::AnalogWireSignal(UnaryFunctionPtr shape): _shape(shape){
+  AnalogWireSignal::AnalogWireSignal(UnaryFunctionPtr shape): _delay(0.0), _shape(shape){
   }
 
   // evaluate the signal by shifting the primary shape, and adding the rest
@@ -88,10 +88,15 @@ namespace mu2e{
                                                      coarse_spacing,
                                                      crTime);
     if (crossed){
-      crTime = this->ThresholdCrossingTime(threshold,
-                                           crTime - coarse_spacing,
-                                           crTime + coarse_spacing,
-                                           tolerance);
+      // the signal is above threshold at crTime, but it may be below again one
+      // step later. If it is already above one step earlier, then the scan
+      // started inside the pulse, and there is no crossing to refine
+      if (this->Evaluate(crTime - coarse_spacing) <= threshold){
+        crTime = this->ThresholdCrossingTime(threshold,
+                                             crTime - coarse_spacing,
+                                             crTime,
+                                             tolerance);
+      }
       this->AddDelay(time - crTime);
     }
     return crossed;
