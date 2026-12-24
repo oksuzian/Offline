@@ -1,0 +1,16 @@
+// Version 5 with the domed end plate at its real thickness.
+//
+// In version 5 the outer radii are the inner radii plus 6.35 mm at the same z. Measured through the wall
+// the plate is then only 4.2 mm (z = 130 to 260 mm) and 2.7 mm (z = 260 to 501 mm) thick on its sloped parts.
+// Here the outer profile is the inner one moved by 6.35 mm (1/4 inch) perpendicular to the plate.
+
+#include "Offline/Mu2eG4/geom/psEnclosure_v05.txt"
+
+vector<double> PSEnclosure.endPlate.zPlanes = {0.000, 6.350, 6.995, 130.000, 133.384, 260.000, 265.367, 501.130, 501.140, 507.490, 507.491}; // mm
+vector<double> PSEnclosure.endPlate.rIns    = {1035.050, 1035.050, 1034.917, 1009.650, 1005.755, 860.000, 848.648, 350.000, 0.000, 0.000, 0.000}; // mm
+vector<double> PSEnclosure.endPlate.rOuts   = {1041.400, 1041.400, 1041.400, 1016.133, 1015.437, 869.683, 863.504, 364.856, 364.835, 351.404, 0.001}; // mm
+
+// This tells emacs to view this file in c++ mode.
+// Local Variables:
+// mode:c++
+// End:
