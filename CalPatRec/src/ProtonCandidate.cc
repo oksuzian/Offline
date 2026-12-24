@@ -229,6 +229,13 @@ namespace mu2e {
         int nsh         = Hd->fHit->nStrawHits();
         fNStrawHitsTot -= nsh;
         fSumEDep       -= Hd->fHit->energyDep()*nsh;
+        fSumX[Station] -= Hd->fX;
+        fSumY[Station] -= Hd->fY;
+        if (fNHitsStation[Station] == 0) { // no rounding leftovers in an empty station
+          fSumX[Station] = 0;
+          fSumY[Station] = 0;
+        }
+        fPhi[Station]   = atan2(fSumY[Station],fSumX[Station]);
 //-----------------------------------------------------------------------------
 // time: the sums need to be updated always
 //-----------------------------------------------------------------------------
@@ -249,6 +256,7 @@ namespace mu2e {
         fHitData[Station][face].pop_back();
 
         if (nhf == 1) fPanelID[Station][face] = -1;
+        break;
       }
     }
 //-----------------------------------------------------------------------------
