@@ -81,6 +81,9 @@ private:
   long int total_hits_good;
   long int total_hits_bad;
   std::map<mu2e::CaloDAQUtilities::CaloHitError, uint> failure_counter;
+  size_t nSubEvents_ = 0;
+  size_t nCorruptSubEvents_ = 0;
+  size_t nWrongEventBlocks_ = 0;
 
 }; // CaloDigiFromDTCEvents
 // ======================================================================
@@ -114,6 +117,12 @@ void art::CaloDigiFromDTCEvents::produce(Event& event) {
     auto caloSEvents =
         eventFragment.getSubsystemData(DTCLib::DTC_Subsystem::DTC_Subsystem_Calorimeter);
     for (auto& subevent : caloSEvents) {
+      ++nSubEvents_;
+      if (subevent.IsCorrupt() && nCorruptSubEvents_++ == 0) {
+        mf::LogWarning("CaloDigiFromDTCEvents")
+            << "Event " << event.id() << ": corrupt calorimeter DTC subevent. Its readable blocks are kept."
+            << " Further ones are only counted.";
+      }
       decoderColl->emplace_back(subevent);
       auto& decoder = decoderColl->back();
       analyze_calorimeter_(calodaqconds, decoder, calo_digis);
@@ -152,6 +161,13 @@ void art::CaloDigiFromDTCEvents::analyze_calorimeter_(
 
   // Loop through the ROCs of this caloDecoder
   for (size_t iROC = 0; iROC < cc.block_count(); iROC++) {
+
+    // In a corrupt subevent, leave out blocks that carry the tag of another event
+    if (cc.event_.IsCorrupt() &&
+        cc.dataAtBlockIndex(iROC)->GetHeader()->GetEventWindowTag() != cc.event_.GetEventWindowTag()) {
+      ++nWrongEventBlocks_;
+      continue;
+    }
 
     if (data_type_ == 0) { // Standard calo data
 
@@ -299,6 +315,9 @@ void art::CaloDigiFromDTCEvents::analyze_calorimeter_(
 }
 
 void art::CaloDigiFromDTCEvents::endJob() {
+  mf::LogInfo("CaloDigiFromDTCEvents") << "calorimeter DTC subevents: " << nSubEvents_ << " seen, "
+      << nCorruptSubEvents_ << " corrupt; " << nWrongEventBlocks_
+      << " blocks with the tag of another event left out";
 
   if (diagLevel_ > 0) {
     std::cout << "\n ----- [CaloDigiFromDTCEvents] Decoding errors summary ----- " << std::endl;
