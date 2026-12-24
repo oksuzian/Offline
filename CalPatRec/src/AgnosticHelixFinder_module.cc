@@ -474,6 +474,7 @@ namespace mu2e {
       _diagInfo.timeClusterData.clear();
       _diagInfo.helixSeedData.clear();
       _diagInfo.lineSegmentData.clear();
+      _diagInfo.lineInfoData.clear();
       _diagInfo.hseed = nullptr;
       _diagInfo.event = &evt;
       _diagInfo.tcHits = &_tcHits;
