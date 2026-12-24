@@ -10,6 +10,7 @@
 #include "fhiclcpp/types/OptionalAtom.h"
 #include "fhiclcpp/types/OptionalSequence.h"
 #include "art_root_io/TFileService.h"
+#include "messagefacility/MessageLogger/MessageLogger.h"
 
 // CLHEP
 #include "CLHEP/Random/RandFlat.h"
@@ -27,6 +28,7 @@
 #include "Offline/SeedService/inc/SeedService.hh"
 
 // std includes
+#include <algorithm>
 #include <iostream>
 #include <string>
 
@@ -108,6 +110,8 @@ namespace mu2e {
     SumOfWeights sampled_;
     SumOfWeights selected_;
     int nempty_;
+    unsigned long naboveMax_; // stops with a weight above the accept/reject maximum
+    double maxSeen_; // largest of these weights
 
     art::RandomNumberGenerator::base_engine_t& eng_;
     CLHEP::RandFlat randomFlat_;
@@ -124,6 +128,8 @@ namespace mu2e {
     , acceptReject_{config().acceptRejectMax(maxWeight_)}
     , diagLevel_{config().diagLevel()}
     , nempty_(0)
+    , naboveMax_(0)
+    , maxSeen_(0.)
     , eng_{createEngine(art::ServiceHandle<SeedService>()->getSeed())}
     , randomFlat_{eng_}
   {
@@ -251,6 +257,10 @@ namespace mu2e {
 
       // check if doing accept/reject
       if(acceptReject_) {
+        if(weight > maxWeight_) {
+          ++naboveMax_;
+          maxSeen_ = std::max(maxSeen_, weight);
+        }
         if(weight < maxWeight_ * randomFlat_.fire()) continue; // if it fails, continue to the next stop
         weight = 1.; // reset as no event weight is used if using accept/reject
       }
@@ -306,6 +316,11 @@ namespace mu2e {
 
   //--------------------------------------------------------------------------------------------------------------
   void StopSelection::endJob(){
+    if(naboveMax_ > 0) {
+      mf::LogWarning("StopSelection") << naboveMax_ << " stops had a weight above acceptRejectMax = " << maxWeight_
+                                      << ", up to " << maxSeen_ << ". They were all accepted with weight 1, so they are "
+                                      << "under-represented in the output. Use a larger acceptRejectMax.";
+    }
   }
 }
 
