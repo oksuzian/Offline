@@ -60,6 +60,8 @@ cet_build_plugin(ProtonBunchTimeFromStrawDigis art::module
       art_root_io::TFileService_service
       Offline::TrkHitReco
       
+      Offline::DAQConditions
+      Offline::DataProducts
       Offline::ProditionsService
       Offline::RecoDataProducts
       Offline::TrackerConditions

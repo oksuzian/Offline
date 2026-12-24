@@ -42,6 +42,7 @@ mainlib = helper.make_mainlib([
 
 
 helper.make_plugins([mainlib,
+  'mu2e_DAQConditions',
   'mu2e_TrackerConditions',
   'mu2e_GeometryService',
   'mu2e_TrackerGeom',

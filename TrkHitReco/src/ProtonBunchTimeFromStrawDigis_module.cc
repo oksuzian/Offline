@@ -10,6 +10,9 @@
 #include "art/Framework/Principal/Event.h"
 #include "art_root_io/TFileService.h"
 #include "art/Framework/Core/EDProducer.h"
+#include "Offline/DAQConditions/inc/EventTiming.hh"
+#include "Offline/DataProducts/inc/CFOEventTiming.hh"
+#include "Offline/DataProducts/inc/EventWindowMarker.hh"
 #include "Offline/ProditionsService/inc/ProditionsHandle.hh"
 #include "Offline/RecoDataProducts/inc/StrawDigi.hh"
 #include "Offline/RecoDataProducts/inc/ProtonBunchTime.hh"
@@ -43,6 +46,7 @@ namespace mu2e {
         fhicl::Atom<float> meantime { Name("MeanTimeOffset"), Comment("Mean time offset of 'early' hits (nsec)"),99.5}; // this should come from a database FIXME!
         fhicl::Atom<float> phasewindow { Name("PhaseWindow"), Comment("Width of Event Marker Phase Window (nsec)"),25.0};
         fhicl::Atom<art::InputTag> strawDigiTag{ Name("StrawDigiTag"), Comment("StrawDigi producer"),"makeSD" };
+        fhicl::Atom<art::InputTag> ewmTag{ Name("EventWindowMarker"), Comment("EventWindowMarker producer"),"EWMProducer" };
       };
       using Parameters = art::EDProducer::Table<Config>;
       explicit ProtonBunchTimeFromStrawDigis(Parameters const& config);
@@ -53,9 +57,10 @@ namespace mu2e {
       int debug_, diag_, print_;
       unsigned nbins_, minnhits_;
       float maxtime_, meantime_;
-      float phasemean_, phaseerr_;
+      float phasewindow_;
       art::InputTag ewmtag_, sdtag_;
       ProditionsHandle<StrawResponse> _strawResponse_h;
+      ProditionsHandle<EventTiming> _eventTiming_h;
   };
 
   ProtonBunchTimeFromStrawDigis::ProtonBunchTimeFromStrawDigis(Parameters const& config) :
@@ -67,12 +72,12 @@ namespace mu2e {
     minnhits_(config().minnhits()),
     maxtime_(config().maxtime()),
     meantime_(config().meantime()),
+    phasewindow_(config().phasewindow()),
+    ewmtag_(config().ewmTag()),
     sdtag_(config().strawDigiTag())
   {
-    float phasewindow = config().phasewindow();
-    phasemean_ = phasewindow/2.0;
-    phaseerr_ = phasewindow/sqrt(12.0);
     consumes<StrawDigiCollection>(sdtag_);
+    consumes<EventWindowMarker>(ewmtag_);
     produces<ProtonBunchTime>();
   }
 
@@ -115,11 +120,18 @@ namespace mu2e {
         if(timeplot)timeplot->Fill(mintime);
       }
     }
-    // if there aren't enought hits, set to 0
+    // if there aren't enough hits, use the values EventWindowMarkerProducer uses when nothing is measured
     unsigned nhits = extract_result<tag::count>(meanacc);
     if(nhits < minnhits_){
-      pbto->pbtime_ = phasemean_;
-      pbto->pbterr_ = phaseerr_;
+      auto const& ewm = *event.getValidHandle<EventWindowMarker>(ewmtag_);
+      if(ewm.spillType() == EventWindowMarker::offspill){
+        pbto->pbtime_ = 0.0;
+        pbto->pbterr_ = 0.0;
+      } else {
+        auto const& timing = _eventTiming_h.get(event.id());
+        pbto->pbtime_ = CFOEventTiming::nominalPBTime(timing.timeFromProtonsToDRMarker(), phasewindow_);
+        pbto->pbterr_ = CFOEventTiming::nominalPBTimeError(phasewindow_);
+      }
     } else {
       pbto->pbtime_ = extract_result<tag::mean>(meanacc) - meantime_;
       pbto->pbterr_ = extract_result<tag::error_of<tag::mean>>(meanacc);
