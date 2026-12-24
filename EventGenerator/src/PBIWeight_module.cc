@@ -34,6 +34,9 @@
 namespace mu2e {
 
   //================================================================
+  // Weight = intensity of the event / mean intensity of the subrun.
+  // ProtonBunchIntensityLogNormal already contains this factor for primaries that come from the
+  // beam: do not apply this weight to them a second time.
   class PBIWeight : public art::EDProducer {
 
     art::InputTag _PBITag;
