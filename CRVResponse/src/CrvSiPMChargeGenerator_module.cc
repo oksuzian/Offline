@@ -243,7 +243,7 @@ namespace mu2e
         std::vector<mu2eCrv::SiPMresponse> SiPMresponseVector;
         _makeCrvSiPMCharges->Simulate(photonTimesNew, SiPMresponseVector, startTime, endTime);
 
-        if(SiPMresponseVector.size()>0)
+        if(SiPMresponseVector.size()>0 || _simulateNZS)  //NZS data are also recorded for channels without charges
         {
           crvSiPMChargesCollection->emplace_back(barIndex,SiPM);
           std::vector<CrvSiPMCharges::SingleCharge> &charges = crvSiPMChargesCollection->back().GetCharges();
@@ -266,7 +266,7 @@ namespace mu2e
             }
             else charges.emplace_back(time, charge, chargeInPEs);
           }
-        }//non-empty SiPM charges
+        }//SiPM charges
       }//SiPM
     }//barIndex
 
