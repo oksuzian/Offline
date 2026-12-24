@@ -202,12 +202,12 @@ namespace mu2e {
       << ": Writing out the accumulated intensity info collections from " << _eventCount
       << " events\n";
 
-    // Add the data to the subrun
-    if(_useCalo)            sr.put(std::move(_caloInfos)           , _outName              , art::fullSubRun());
-    if(_useProtonCluster)   sr.put(std::move(_protonClusterInfos)  , _outName + "Proton"  , art::fullSubRun());
-    if(_useElectronCluster) sr.put(std::move(_electronClusterInfos), _outName + "Electron", art::fullSubRun());
-    if(_useTracker)         sr.put(std::move(_trackerInfos)        , _outName              , art::fullSubRun());
-    if(_useHeader)          sr.put(std::move(_headers)             , _outName              , art::fullSubRun());
+    // Add the data to the subrun. These are the events this process has seen, which can be a part of the subrun
+    if(_useCalo)            sr.put(std::move(_caloInfos)           , _outName              , art::subRunFragment());
+    if(_useProtonCluster)   sr.put(std::move(_protonClusterInfos)  , _outName + "Proton"  , art::subRunFragment());
+    if(_useElectronCluster) sr.put(std::move(_electronClusterInfos), _outName + "Electron", art::subRunFragment());
+    if(_useTracker)         sr.put(std::move(_trackerInfos)        , _outName              , art::subRunFragment());
+    if(_useHeader)          sr.put(std::move(_headers)             , _outName              , art::subRunFragment());
 
     // Initialize new collections
     if(_useCalo)            _caloInfos            = std::unique_ptr<mu2e::IntensityInfosCalo>(new mu2e::IntensityInfosCalo);
