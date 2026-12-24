@@ -57,6 +57,7 @@
 #include "Offline/Mu2eKinKal/inc/KKExtrap.hh"
 // C++
 #include <iostream>
+#include <map>
 #include <string>
 #include <vector>
 #include <memory>
@@ -352,9 +353,9 @@ namespace mu2e {
     auto ksmca_H = event.getValidHandle<KalSeedMCAssns>(ksmca_T_);
     auto const& ksmca = *ksmca_H;
     auto const& mctrajs = *event.getValidHandle<MCTrajectoryCollection>(mctraj_T_);
-    if(ksmca.size() != kseedcol.size())
-      throw cet::exception("RECO") << "mu2e::KKTruthSeed: KalSeedMCAssns size " << ksmca.size()
-        << " does not match KalSeedCollection size " << kseedcol.size() << std::endl;
+    // the association can cover several KalSeed collections
+    std::map<art::Ptr<KalSeed>,art::Ptr<KalSeedMC>> mcmap;
+    for(auto const& assn : ksmca) mcmap[assn.first] = assn.second;
 
     auto KalSeedCollectionPID = event.getProductID<KalSeedCollection>();
     auto KalSeedCollectionGetter = event.productGetter(KalSeedCollectionPID);
@@ -364,11 +365,10 @@ namespace mu2e {
     for(size_t iseed = 0; iseed < kseedcol.size(); ++iseed) {
       auto const& kseed = kseedcol[iseed];
       // the KalSeedMC associated to this reco KalSeed (the truth match, and the association we propagate)
-      auto const& ksmcai = ksmca[iseed];
-      auto origksp = art::Ptr<KalSeed>(kseed_H,iseed);
-      if(ksmcai.first != origksp)
-        throw cet::exception("RECO") << "mu2e::KKTruthSeed: KalSeedMCAssns is not parallel to the KalSeedCollection" << std::endl;
-      auto const& mcseedp = ksmcai.second;
+      auto imc = mcmap.find(art::Ptr<KalSeed>(kseed_H,iseed));
+      if(imc == mcmap.end())
+        throw cet::exception("RECO") << "mu2e::KKTruthSeed: KalSeedMCAssns has no entry for KalSeed " << iseed << std::endl;
+      auto const& mcseedp = imc->second;
 
       // dispatch on the reco fit type (the runtime type check): build the matching KTRAJ truth seed
       std::optional<KalSeed> tsseed;
