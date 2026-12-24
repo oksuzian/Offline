@@ -357,9 +357,13 @@ int mu2e::DbTool::printExtension() {
     int vid = -1;
     rc = findPidVid(purpose, version, pid, vid);
     if (rc != 0) return 1;
+    int extension = DbVersion(purpose, version).extension();
 
     for (auto const& ee : _valcache.valExtensions().rows()) {
-      if (vid < 0 || ee.vid() == vid) {
+      if (pid >= 0 && _valcache.valVersions().row(ee.vid()).pid() != pid)
+        continue;
+      if ((vid < 0 || ee.vid() == vid) &&
+          (extension < 0 || ee.extension() <= extension)) {
         if (tint.start == 0 || inTime(tint, ee.create_time())) {
           eids.push_back(ee.eid());
         }
@@ -572,11 +576,12 @@ int mu2e::DbTool::printSet() {
   int vid = -1;
   rc = findPidVid(purpose, version, pid, vid);
   if (rc != 0) return 1;
+  int extension = DbVersion(purpose, version).extension();
 
   DbTableCollection coll;
 
   for (auto const& er : _valcache.valExtensions().rows()) {
-    if (er.vid() == vid) {
+    if (er.vid() == vid && (extension < 0 || er.extension() <= extension)) {
       for (auto const& elr : _valcache.valExtensionLists().rows()) {
         if (elr.eid() == er.eid()) {
           auto const& gr = _valcache.valGroups().row(elr.gid());
@@ -602,6 +607,12 @@ int mu2e::DbTool::printSet() {
   if (_verbose > 1)
     std::cout << "print-set: printing data " << coll.size() << " CIDs"
               << std::endl;
+
+  if (coll.empty()) {
+    std::cout << "ERROR - print-set found no calibrations for purpose "
+              << purpose << " version " << version << std::endl;
+    return 1;
+  }
 
   DbUtil::writeFile(fn, coll);
 
@@ -2189,8 +2200,9 @@ int mu2e::DbTool::commitPatch() {
   std::vector<int> droptids;  // tables to drop
 
   // make list of old gids
+  int oldext = DbVersion(args["old_purpose"], args["old_version"]).extension();
   for (auto const& er : _valcache.valExtensions().rows()) {
-    if (er.vid() == oldvid) {
+    if (er.vid() == oldvid && (oldext < 0 || er.extension() <= oldext)) {
       for (auto const& elr : _valcache.valExtensionLists().rows()) {
         if (elr.eid() == er.eid()) {
           oldgids.push_back(elr.gid());
@@ -2506,8 +2518,10 @@ int mu2e::DbTool::verifySet() {
 
   // drill down in the calibration set and collect all the IoV for each table
   std::map<int, std::vector<DbIoV>> iovv;
+  int extension = DbVersion(args["purpose"], args["version"]).extension();
   for (auto const& er : _valcache.valExtensions().rows()) {
-    if (er.vid() == vid) {  // if this ext is for this version
+    // if this ext is for this version
+    if (er.vid() == vid && (extension < 0 || er.extension() <= extension)) {
       int eid = er.eid();
       for (auto const& elr : _valcache.valExtensionLists().rows()) {
         if (elr.eid() == eid) {  // if this entry is part of this ext
