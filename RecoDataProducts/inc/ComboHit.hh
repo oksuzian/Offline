@@ -39,7 +39,8 @@ namespace mu2e {
     // native 2D versionsof the above
     XYVectorF const& uDir2D() const { return _udir; } // along wire
     XYVectorF vDir2D() const { return XYVectorF(-_udir.Y(),_udir.X()); } // perp to wire
-    // hit direction, =wDir except for stereo hits, where it can be the result of a fit
+    // hit direction, =wDir except for stereo hits, where it can be the result of a fit. The direction variances are only
+    // meaningful for the result of a fit (StrawHitFlag::sline)
     XYZVectorF const& hDir() const { return _hdir; }
     // position
     XYZVectorF const& pos() const { return _pos; }
@@ -111,7 +112,7 @@ namespace mu2e {
     // smaller payload as the processing time cost of reconstituting them is higher than the memory access time cost
     XYZVectorF _pos; // best estimate of the position of this hit in space
     XYVectorF _udir; // always perp to Z, defined as the semi-major direction of the covariance matrix
-    XYZVectorF _hdir; // direction of the hit
+    XYZVectorF _hdir = XYZVectorF(0.0,0.0,1.0); // direction of the hit
     float _uvar= 0.0, _vvar = 0.0, _wvar = 0.0; // diagonals of position covariance;
     float _hcostvar = 0.0, _hphivar = 0.0; // diagonals of hit direction covariance
     float _wdist = 0.0; // distance from wire center along the wire direction
