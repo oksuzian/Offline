@@ -3,8 +3,10 @@
 
 
 #include <iostream>
+#include <limits>
 #include <string>
 #include <cmath>
+#include <vector>
 
 #include "CLHEP/Vector/ThreeVector.h"
 #include "CLHEP/Vector/LorentzVector.h"
@@ -109,13 +111,18 @@ namespace mu2e {
     const auto simh = event.getValidHandle<SimParticleCollection>(simsToken_);
     auto sims = simParticleList(simh, pdgId_);
 
-    if(sims.empty()) {
-      throw cet::exception("BADINPUT") << "AntiprotonResampling::" << __func__ << ": No input sim particles found\n";
+    // Keep only stopped antiprotons. The input of a multi-stage simulation also has
+    // the same antiproton from the earlier stages, where it ends at a stage boundary.
+    std::erase_if(sims, [](const auto& sim) {
+      return sim->endMomentum().v().mag2() > std::numeric_limits<double>::epsilon();
+    });
+
+    if(sims.size() != 1) {
+      throw cet::exception("BADINPUT") << "AntiprotonResampling::" << __func__ << ": Expected one stopped antiproton in the event, found " << sims.size() << "\n";
       // if(verbosity_ > 0) printf("AntiprotonResampling::%s: No antiprotons found, inserting an empty particle list\n", __func__);
       // event.put(std::move(output));
     }
 
-    // Only take the first sim particle (only one per event is expected)
     const auto sim = sims[0];
 
     // Annihilation position
