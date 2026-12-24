@@ -36,10 +36,9 @@ namespace mu2e{
     // if no intersectiojn found, then force-zero the upstream rv
     auto rv = 0.1 * _xmin;
     if (adequate){
-      // TODO explicitly cast to detector coordinates, instead of the
-      // hacked-in rotation used here
+      // KinKal and detector coordinates have the same x and y directions
       auto position = intersection.position3().Unit();
-      rv = atan2(position.x(), position.y());
+      rv = atan2(position.y(), position.x());
     }
     return rv;
   }

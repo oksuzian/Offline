@@ -33,7 +33,7 @@ namespace mu2e{
         };
         fhicl::Atom<double> azimuth_start{
           fhicl::Name("azimuth_start"),
-          fhicl::Comment("Leftmost defined azimuthal value of lookup table")
+          fhicl::Comment("Leftmost defined azimuthal value of lookup table; the azimuth is atan2(y, x), in (-pi, pi]")
         };
         fhicl::Atom<double> azimuth_step_size{
           fhicl::Name("azimuth_step_size"),
