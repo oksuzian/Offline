@@ -55,9 +55,13 @@ namespace mu2e{
     // also store log of energy / coefficient for logarithmic interpolation
     const double pico(1e-12);
     while (getline(file, line)){
+      if (line.find_first_not_of(" \t\r") == std::string::npos) continue;
       std::stringstream linestream(line);
       double number(0);
       linestream >> number;
+      if (!energies_.empty() && number <= energies_.back())
+        throw cet::exception("BADINPUT")<<"scorerFTDTable: energies do not increase in file "<<filename_
+                                        <<" at line \""<<line<<"\"\n";
       energies_.push_back(number);
       lenergies_.push_back(log(number));
 
