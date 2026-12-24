@@ -42,6 +42,9 @@ public:
   // An argument that starts with a dash needs the "=" form, unless it is a negative number.
   // Words which are not switches: the first is the subcommand, if any were declared,
   // all others go to positionals()
+  // returns 0 if the args were accepted, 1 after an error message, or helpPrinted if the help
+  // was printed, and then there is nothing more to do
+  static constexpr int helpPrinted{999};
   int setArgs(int argc, char** argv);
 
   const std::string& subcommand() const { return _subcommand; }

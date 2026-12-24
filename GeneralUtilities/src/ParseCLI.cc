@@ -372,8 +372,8 @@ int ParseCLI::autohelp() const {
   }
   std::cout << "\n";
 
-  // return 999 to say that help was run, so other commands should not be
-  return 999;
+  // say that help was run, so other commands should not be
+  return helpPrinted;
 }
 
 /*********************************************************/
