@@ -46,6 +46,8 @@ GoodRunFilter::GoodRunFilter(const Parameters& conf) : art::EDFilter{conf} {
     conf().name(name);
     GrlTool tool;
     _list = make_unique<GrlList>(tool.list(name));
+    if (_list->header().lid() < 0)
+      throw cet::exception("GRL_FILTER_CONFIG") << "GoodRunFilter: no good run list named " << name << " in the database\n";
   } else if (conf().fileName()) {
     conf().fileName(name);
     ConfigFileLookupPolicy configFile;
