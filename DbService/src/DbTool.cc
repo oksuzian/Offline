@@ -1570,49 +1570,11 @@ int mu2e::DbTool::commitExtension(int& eid, std::string purpose,
 
   DbVersion ver(purpose, version);
 
-  // check that major and minor, but not extension are specified
-  if (ver.extension() != -1) {
-    std::cout << "commit-extension: input version number should not have an "
-                 "extension number"
-              << std::endl;
-    return 1;
-  }
-  if (ver.minor() == -1) {
-    std::cout << "commit-extension: input version number must have a fixed "
-                 "minor number"
-              << std::endl;
-    return 1;
-  }
-
   std::vector<int> allowedtids;  // tids allowed in this version
-  auto const& vr = _valcache.valVersions().row(vid);
-  int lid = vr.lid();
+  rc = checkExtension(ver, vid, gids, allowedtids);
+  if (rc != 0) return rc;
 
-  // extract the list of allowed table IDs
-  for (auto const& lr : _valcache.valTableLists().rows()) {
-    if (lr.lid() == lid) allowedtids.emplace_back(lr.tid());
-  }
-
-  // check input gids exist in db
-  for (auto g : gids) {
-    bool found = false;
-    for (auto const& gr : _valcache.valGroups().rows()) {
-      if (gr.gid() == g) {
-        found = true;
-        break;
-      }
-    }
-    if (!found) {
-      std::cout << "commit-extension: could not verify that gid " << g
-                << " exists" << std::endl;
-      return 1;
-    }
-  }
-
-  // check that the tables in the gids are in the allowed table list
-
-  // we will also need to check IOV overlap,
-  // so collect IOVs while we are looping
+  // we will need to check IOV overlap, so collect IOVs
   // for each table, collect the proposed IOVs
   std::map<int, std::vector<DbIoV>> newiovs;
   // save run range of the proposed IOVs so we can filter the existing
@@ -1626,18 +1588,6 @@ int mu2e::DbTool::commitExtension(int& eid, std::string purpose,
         auto const& ir = _valcache.valIovs().row(glr.iid());
         auto const& cr = _valcache.valCalibrations().row(ir.cid());
         int tid = cr.tid();
-        bool found = false;
-        for (auto t : allowedtids) {
-          if (t == tid) found = true;
-        }
-        if (!found) {
-          std::cout << "commit-extension: GID " << g << ", IID " << ir.iid()
-                    << ", CID=" << cr.cid() << " has  TID " << tid << std::endl;
-          std::cout << "    which is not in the table list TIDs:";
-          for (auto t : allowedtids) std::cout << " " << t;
-          std::cout << std::endl;
-          return 1;
-        }
         newiovs[tid].emplace_back(ir.iov());
         if (ir.start_run() < startlim) startlim = ir.start_run();
         if (ir.end_run() > endlim) endlim = ir.end_run();
@@ -1778,6 +1728,76 @@ int mu2e::DbTool::commitExtension(int& eid, std::string purpose,
   rc = _sql.disconnect();
 
   return rc;
+}
+
+// ****************************************  checkExtension
+// check that these groups can be added to this version, before any commits.
+// Also return the list of tables allowed in this version
+int mu2e::DbTool::checkExtension(DbVersion const& ver, int vid,
+                                 std::vector<int> const& gids,
+                                 std::vector<int>& allowedtids) {
+  // check that major and minor, but not extension are specified
+  if (ver.extension() != -1) {
+    std::cout << "commit-extension: input version number should not have an "
+                 "extension number"
+              << std::endl;
+    return 1;
+  }
+  if (ver.minor() == -1) {
+    std::cout << "commit-extension: input version number must have a fixed "
+                 "minor number"
+              << std::endl;
+    return 1;
+  }
+
+  auto const& vr = _valcache.valVersions().row(vid);
+  int lid = vr.lid();
+
+  // extract the list of allowed table IDs
+  for (auto const& lr : _valcache.valTableLists().rows()) {
+    if (lr.lid() == lid) allowedtids.emplace_back(lr.tid());
+  }
+
+  // check input gids exist in db
+  for (auto g : gids) {
+    bool found = false;
+    for (auto const& gr : _valcache.valGroups().rows()) {
+      if (gr.gid() == g) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      std::cout << "commit-extension: could not verify that gid " << g
+                << " exists" << std::endl;
+      return 1;
+    }
+  }
+
+  // check that the tables in the gids are in the allowed table list
+  for (auto g : gids) {
+    for (auto const& glr : _valcache.valGroupLists().rows()) {
+      if (glr.gid() == g) {
+        auto const& ir = _valcache.valIovs().row(glr.iid());
+        auto const& cr = _valcache.valCalibrations().row(ir.cid());
+        int tid = cr.tid();
+        bool found = false;
+        for (auto t : allowedtids) {
+          if (t == tid) found = true;
+        }
+        if (!found) {
+          std::cout << "commit-extension: GID " << g << ", IID " << ir.iid()
+                    << ", CID=" << cr.cid() << " has  TID " << tid << std::endl;
+          std::cout << "    which is not in the table list TIDs:";
+          for (auto t : allowedtids) std::cout << " " << t;
+          std::cout << std::endl;
+          return 1;
+        }
+      }
+    }
+  }
+
+  return 0;
 }
 
 // ****************************************  commmitTable
@@ -2192,11 +2212,14 @@ int mu2e::DbTool::commitPatch() {
     }
   }
 
+  std::vector<int> newtids;  // new table list
+  rc = checkExtension(DbVersion(purpose, version), vid, gids, newtids);
+  if (rc != 0) return rc;
+
   std::vector<int> oldgids;   // all old gids
   std::vector<int> copygids;  // gids to copy from old to new
   std::vector<int> newgids;   // gids created in the patch process
   std::vector<int> oldtids;   // old table list
-  std::vector<int> newtids;   // new table list
   std::vector<int> droptids;  // tables to drop
 
   // make list of old gids
@@ -2215,11 +2238,6 @@ int mu2e::DbTool::commitPatch() {
     std::cout << "old GIDs size " << oldgids.size() << std::endl;
   }
 
-  // make list of new allowed tids
-  int lid = _valcache.valVersions().row(vid).lid();
-  for (auto const& tlr : _valcache.valTableLists().rows()) {
-    if (tlr.lid() == lid) newtids.push_back(tlr.tid());
-  }
   // make list of tables in old version
   int oldlid = _valcache.valVersions().row(oldvid).lid();
   for (auto const& tlr : _valcache.valTableLists().rows()) {

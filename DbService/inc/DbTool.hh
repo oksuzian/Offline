@@ -139,6 +139,11 @@ class DbTool {
   timeInterval parseInterval(const std::string& time);
   std::time_t parseTime(const std::string& time);
 
+  // check that gids can be added to a version, return its allowed tids
+  int checkExtension(DbVersion const& ver, int vid,
+                     std::vector<int> const& gids,
+                     std::vector<int>& allowedtids);
+
   // expand a gid into a vetor of iovs for each tid
   // extend because it does not zero eset
   int extendEiovMap(int gid, eiovMap& eset, int& minrun, int& maxrun);
