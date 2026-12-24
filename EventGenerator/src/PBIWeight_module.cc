@@ -59,9 +59,11 @@ namespace mu2e {
   void PBIWeight::beginSubRun(art::SubRun& subrun) {
     art::Handle<ProtonBunchIntensity> PBIHandle;
     subrun.getByLabel(_meanPBITag, PBIHandle);
-    if(PBIHandle.isValid()) {
-      _meanPBI = PBIHandle->intensity();
+    if (!PBIHandle.isValid()) {
+      // Older files from the PBISequence source have the same mean without an instance name
+      subrun.getByLabel(art::InputTag(_meanPBITag.label(), "", _meanPBITag.process()), PBIHandle);
     }
+    _meanPBI = PBIHandle.isValid() ? PBIHandle->intensity() : 0.0;
   }
 
   //================================================================
@@ -71,6 +73,11 @@ namespace mu2e {
     event.getByLabel(_PBITag, PBIHandle);
     double weight = 1.0; // by default weight will be 1 (e.g. for non-background mixed jobs)
     if (PBIHandle.isValid()) {
+      if (!(_meanPBI > 0.0)) {
+        throw cet::exception("PBIWEIGHT") << "PBIWeight: found the proton bunch intensity \"" << _PBITag.encode()
+                                          << "\" of the event, but no mean intensity \"" << _meanPBITag.encode()
+                                          << "\" or \"" << _meanPBITag.label() << "\" in the subrun. Check meanPBITag.\n";
+      }
       double PBI = PBIHandle->intensity();
       weight = PBI / _meanPBI;
     }
