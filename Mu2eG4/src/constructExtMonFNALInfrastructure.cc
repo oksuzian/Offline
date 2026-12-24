@@ -131,7 +131,7 @@ namespace mu2e {
     double PCBDistanceFromWall = config.getDouble("extMonFNAL.pixelChiller.PCBDistanceFromWall");
 
     std::vector<double> pixelChillerTopPCBParams = { extMonFNALPixelChillerHalfSize[0] - 2 * (pixelChillerPCBThickness + PCBDistanceFromWall),
-                                                     pixelChillerPCBThickness,
+                                                     0.5 * pixelChillerPCBThickness,
                                                      extMonFNALPixelChillerHalfSize[2] - 2 * (pixelChillerPCBThickness + PCBDistanceFromWall)
                                                    };
 
@@ -173,7 +173,7 @@ namespace mu2e {
               doSurfaceCheck
               );
 
-    std::vector<double> pixelChillerNorthSidePCBParams = { pixelChillerPCBThickness,
+    std::vector<double> pixelChillerNorthSidePCBParams = { 0.5 * pixelChillerPCBThickness,
                                                            extMonFNALPixelChillerHalfSize[1] - 2 * (pixelChillerPCBThickness + PCBDistanceFromWall),
                                                            extMonFNALPixelChillerHalfSize[2] - 2 * (pixelChillerPCBThickness + PCBDistanceFromWall)
                                                          };
@@ -218,7 +218,7 @@ namespace mu2e {
 
     std::vector<double> pixelChillerEastSidePCBParams = { extMonFNALPixelChillerHalfSize[0] - 2 * (pixelChillerPCBThickness + PCBDistanceFromWall),
                                                           extMonFNALPixelChillerHalfSize[1] - 2 * (pixelChillerPCBThickness + PCBDistanceFromWall),
-                                                          pixelChillerPCBThickness
+                                                          0.5 * pixelChillerPCBThickness
                                                         };
 
     double pixelChillerEWPCBOffset = extMonFNALPixelChillerHalfSize[2] - PCBDistanceFromWall - 0.5 * pixelChillerPCBThickness;
@@ -403,7 +403,7 @@ void constructElectronicsRackExtMonFNAL( const VolumeInfo& parent,
     double PCBDistanceFromWall = config.getDouble("extMonFNAL.electronicsRack.PCBDistanceFromWall");
 
     std::vector<double> electronicsRackTopPCBParams = { extMonFNALElectronicsRackHalfSize[0] - 2 * (electronicsRackPCBThickness + PCBDistanceFromWall),
-                                                        electronicsRackPCBThickness,
+                                                        0.5 * electronicsRackPCBThickness,
                                                         extMonFNALElectronicsRackHalfSize[2] - 2 * (electronicsRackPCBThickness + PCBDistanceFromWall)
                                                       };
 
@@ -445,7 +445,7 @@ void constructElectronicsRackExtMonFNAL( const VolumeInfo& parent,
               doSurfaceCheck
               );
 
-    std::vector<double> electronicsRackNorthSidePCBParams = { electronicsRackPCBThickness,
+    std::vector<double> electronicsRackNorthSidePCBParams = { 0.5 * electronicsRackPCBThickness,
                                                               extMonFNALElectronicsRackHalfSize[1] - 2 * (electronicsRackPCBThickness + PCBDistanceFromWall),
                                                               extMonFNALElectronicsRackHalfSize[2] - 2 * (electronicsRackPCBThickness + PCBDistanceFromWall)
                                                             };
@@ -490,7 +490,7 @@ void constructElectronicsRackExtMonFNAL( const VolumeInfo& parent,
 
     std::vector<double> electronicsRackEastSidePCBParams = { extMonFNALElectronicsRackHalfSize[0] - 2 * (electronicsRackPCBThickness + PCBDistanceFromWall),
                                                              extMonFNALElectronicsRackHalfSize[1] - 2 * (electronicsRackPCBThickness + PCBDistanceFromWall),
-                                                             electronicsRackPCBThickness
+                                                             0.5 * electronicsRackPCBThickness
                                                            };
 
     double electronicsRackEWPCBOffset = extMonFNALElectronicsRackHalfSize[2] - PCBDistanceFromWall - 0.5 * electronicsRackPCBThickness;
@@ -536,7 +536,7 @@ void constructElectronicsRackExtMonFNAL( const VolumeInfo& parent,
 
     double numLayers = config.getDouble("extMonFNAL.electronicsRack.numLayers");
     std::vector<double> electronicsRackStackPCBParams = { extMonFNALElectronicsRackHalfSize[0] - 2 * (electronicsRackPCBThickness + PCBDistanceFromWall),
-                                                          electronicsRackPCBThickness,
+                                                          0.5 * electronicsRackPCBThickness,
                                                           extMonFNALElectronicsRackHalfSize[2] - 2 * (electronicsRackPCBThickness + PCBDistanceFromWall)
                                                         };
 
