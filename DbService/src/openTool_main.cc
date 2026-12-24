@@ -54,7 +54,8 @@ int main(int argc, char** argv) {
       The file must be in the standard format, which include the table name.
       The Iov is in the stand text format
      -f, --file FILENAME  the calibration file name
-     -i, --iov  IOV the interval in standard format
+     -i, --iov  IOV the interval in standard format (required),
+                MAX for all runs
      -c, --comment "TEXT" ex. "a commit comment"
       Example:
         openTool commit-calibration --file gains.txt --iov 105000-MAX
@@ -90,6 +91,11 @@ int main(int argc, char** argv) {
 
   int rc{0};
   if (command == "commit-calibration") {
+    if (iovstr.empty()) {
+      std::cout << "commit-calibration: --iov is required, "
+                   "use MAX for all runs\n";
+      return 1;
+    }
     DbIoV iov(iovstr);
     rc = tool.commit(filespec, iov, comment);
     if (rc) return rc;

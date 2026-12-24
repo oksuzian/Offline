@@ -50,6 +50,16 @@ int OpenTool::commit(const std::string& filename, const DbIoV& iov,
   DbLiveTable& ltable = coll[0];
   const std::string& name = ltable.table().name();
 
+  // an interval in the file, on the TABLE line, is not used here,
+  // so it must not contradict the argument. MAX is also the default
+  std::string fiov = ltable.iov().to_string(true);
+  if (fiov != iov.to_string(true) &&
+      fiov != DbIoV(std::string("MAX")).to_string(true)) {
+    std::cout << "Error - IoV " << fiov << " in " << filename
+              << " is different from the requested IoV " << iov << "\n";
+    return 1;
+  }
+
   // commit the data table
   rc = _dbtool.commitCalibrationList(coll, false, false, _admin);
   if (rc != 0) {
