@@ -129,9 +129,9 @@ STMMCAnalysis : {
             stmWaveformDigisTag : "DigiLaBr:"
             tbefore : @local::STM.LaBr.tbefore
             tafter : @local::STM.LaBr.tafter
-            threshold : @local::STM.HPGe.threshold
-            window : @local::STM.HPGe.window
-            naverage : @local::STM.HPGe.naverage
+            threshold : @local::STM.LaBr.threshold
+            window : @local::STM.LaBr.window
+            naverage : @local::STM.LaBr.naverage
         }
     }
     PH : {
@@ -157,13 +157,13 @@ STMMCAnalysis : {
         }
         LaBr : {
             stmWaveformDigisTag : "ZSLaBr:"
-            tau : @local::STM.HPGe.tau
-            M : @local::STM.HPGe.M
-            L : @local::STM.HPGe.L
-            nsigma_cut : @local::STM.HPGe.nsigma_cut
-            thresholdgrad : @local::STM.HPGe.thresholdgrad
-            defaultBaselineMean : @local::STM.HPGe.defaultBaselineMean
-            defaultBaselineSD : @local::STM.HPGe.defaultBaselineSD
+            tau : @local::STM.LaBr.tau
+            M : @local::STM.LaBr.M
+            L : @local::STM.LaBr.L
+            nsigma_cut : @local::STM.LaBr.nsigma_cut
+            thresholdgrad : @local::STM.LaBr.thresholdgrad
+            defaultBaselineMean : @local::STM.LaBr.defaultBaselineMean
+            defaultBaselineSD : @local::STM.LaBr.defaultBaselineSD
             STMPHDigiTag : "PHLaBr:"
         }
     }
