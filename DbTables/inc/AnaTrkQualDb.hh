@@ -15,7 +15,7 @@ class AnaTrkQualDb : public MVAToolDb {
   typedef std::shared_ptr<AnaTrkQualDb> ptr_t;
   typedef std::shared_ptr<const AnaTrkQualDb> cptr_t;
 
-  constexpr static const char* cxname = "TrkThresholdRStraw";
+  constexpr static const char* cxname = "AnaTrkQualDb";
 
   AnaTrkQualDb() : MVAToolDb(cxname, "ana.trkqualdb") {}
 };
