@@ -23,6 +23,7 @@ class ValEventWindowMarker {
   TH1D* _hVer;
   TH1D* _hst;
   TH1D* _hlen;
+  TH1D* _hlenAll;
 };
 }  // namespace mu2e
 
