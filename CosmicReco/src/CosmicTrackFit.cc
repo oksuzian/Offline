@@ -485,7 +485,7 @@ void CosmicTrackFit::ConvertFitToDetectorFrame(TrackAxes axes, XYZVectorF Positi
         TrackCov Cov(endresult.bestfitcov[0], 0., 0., endresult.bestfitcov[1], endresult.bestfitcov[2],0.,0., endresult.bestfitcov[3]);
         tseed._track.MinuitParams.Covarience = Cov;
       }
-      if(endresult.NLL !=0){ tseed._track.minuit_converged = true; }
+      tseed._track.minuit_converged = endresult.converged;
 
       XYZVectorF X(1,0,0);
       XYZVectorF Y(0,1,0);

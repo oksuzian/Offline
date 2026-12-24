@@ -36,6 +36,7 @@ public:
   std::vector<double> RecoAmbigs;
 
   double NLL;
+  bool converged = false;
 };
 
 namespace MinuitDriftFitter {

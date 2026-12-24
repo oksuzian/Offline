@@ -74,11 +74,8 @@ FitResult DoFit(int const& _diag, CosmicTrackSeed& tseed, StrawResponse const& s
   params.Fix((unsigned)4);
   ROOT::Minuit2::MnMigrad migrad(fit, params, mnStrategy);
 
-  int maxfcn = MaxLogL;
-  double tolerance = 1000;
-
   // Define Minimization method as "MIGRAD" (see minuit documentation)
-  ROOT::Minuit2::FunctionMinimum min = migrad(maxfcn, tolerance);
+  ROOT::Minuit2::FunctionMinimum min = migrad();
   if (_diag > 1) {
     ROOT::Minuit2::MnPrint::SetGlobalLevel(3);
     ROOT::Minuit2::operator<<(std::cout, min);
@@ -105,12 +102,9 @@ FitResult DoFit(int const& _diag, CosmicTrackSeed& tseed, StrawResponse const& s
   FitResult.names.push_back("t0");
   FitResult.NLL = minval;
 
-  for (size_t i = 0; i < FitResult.names.size(); i++) {
-    if ((!isnan(FitResult.NLL) or FitResult.NLL != 0 or FitResult.NLL < MaxLogL) and
-        !isnan(FitResult.bestfit[i])) {
-      cosmictrack.minuit_converged = true;
-    }
-  }
+  // IsValid() is no use here: the likelihood has kinks where the track crosses a wire
+  // and Minuit reports no valid minimum
+  FitResult.converged = min.HasValidParameters() and FitResult.NLL < MaxLogL;
 
   if (_diag > 1) {
     for (size_t i = 0; i < FitResult.names.size(); i++) {
@@ -139,7 +133,7 @@ FitResult DoFit(int const& _diag, CosmicTrackSeed& tseed, StrawResponse const& s
     }
   }
 
-  if (cosmictrack.minuit_converged and passed_hits.size() > minChits) {
+  if (FitResult.converged and passed_hits.size() > minChits) {
 
     // Now run Full Fit:
     newseed[0] = FitResult.bestfit[0];
@@ -167,7 +161,7 @@ FitResult DoFit(int const& _diag, CosmicTrackSeed& tseed, StrawResponse const& s
 
 
     // Define Minimization method as "MIGRAD" (see minuit documentation)
-    min = newmigrad(MaxLogL, tolerance);
+    min = newmigrad();
 
     // Will be the results of the fit routine:
     results = min.UserParameters();
@@ -176,6 +170,8 @@ FitResult DoFit(int const& _diag, CosmicTrackSeed& tseed, StrawResponse const& s
     // Define name for parameters
     FitResult.bestfit = results.Params();
     FitResult.bestfiterrors = results.Errors();
+    FitResult.NLL = minval;
+    FitResult.converged = min.HasValidParameters() and FitResult.NLL < MaxLogL;
 
     for (size_t i = 0; i < passed_hits.size(); i++) {
 
