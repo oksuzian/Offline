@@ -7,5 +7,5 @@ cet_build_plugin(CrvDigiDump art::module
 
 install_source(SUBDIRS src)
 install_headers()
-install_fhicl()
+install_fhicl(SUBDIRS fcl SUBDIRNAME Offline/CRVTools/fcl)
 
