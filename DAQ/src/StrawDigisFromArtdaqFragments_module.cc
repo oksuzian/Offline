@@ -334,6 +334,13 @@ void mu2e::StrawDigisFromArtdaqFragments::produce(art::Event& event) {
 // skip CFO fragment (type = 12)
 //-----------------------------------------------------------------------------
         if (frag->type() == mu2e::FragmentType::CFO)        continue;
+//-----------------------------------------------------------------------------
+// a container holds several fragments and can't be decoded as a single one
+//-----------------------------------------------------------------------------
+        if (frag->type() == artdaq::Fragment::ContainerFragmentType) {
+          print_(e_ERROR,std::format("fragment:{} is a container, its data are not decoded. SKIP FRAGMENT",ifrag));
+          continue;
+        }
         uint8_t* fdata        = (uint8_t*) (frag->dataBegin());
         uint8_t* last_address = fdata+frag->dataSizeBytes();
 
