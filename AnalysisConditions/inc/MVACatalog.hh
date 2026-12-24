@@ -10,6 +10,7 @@
 // Mu2e includes
 #include "Offline/Mu2eInterfaces/inc/ProditionsEntity.hh"
 #include "Offline/Mu2eUtilities/inc/MVATools.hh"
+#include "cetlib_except/exception.h"
 #include "fhiclcpp/ParameterSet.h"
 
 namespace mu2e {
@@ -42,6 +43,17 @@ namespace mu2e {
     }
 
     float getCutVal(float calib_value) const {
+      if (_effCalib.empty()) {
+        throw cet::exception("MVACatalog") << "MVA training " << _trainName << " has no calibration, is it set as calibrated?" << std::endl;
+      }
+      const auto& first = _effCalib.begin();
+      const auto& last = std::prev(_effCalib.end());
+      if (!(calib_value >= first->first && calib_value <= last->first)) {
+        throw cet::exception("MVACatalog") << "MVA training " << _trainName << ": requested value " << calib_value
+                                           << " is outside the calibration, " << first->first << " to " << last->first << std::endl;
+      }
+      if (calib_value == last->first) return last->second; // there is no upper bound to interpolate to
+
       // Get the lower and upper bound of the requestd value
       // NB std::map::lower_bound and std::map::upper_bound return the same iterator
       // when we search for an interpolated value...
