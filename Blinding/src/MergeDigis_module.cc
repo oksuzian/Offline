@@ -52,7 +52,7 @@ namespace mu2e{
         };
         fhicl::Sequence<art::InputTag> crv_digi_tags{
           fhicl::Name("CrvDigiCollections"),
-          fhicl::Comment("art::InputTags of source CrvDigi")
+          fhicl::Comment("art::InputTags of source CrvDigi, which must all have the pedestals of CRVCalib")
         };
         fhicl::Sequence<art::InputTag> crv_digimc_tags{   //needs to be empty or index-matched with CrvDigiCollections
           fhicl::Name("CrvDigiMCCollections"),
@@ -175,6 +175,8 @@ namespace mu2e{
 //(1) the order in which these collections were mixed is identical for CrvDigiMC and CrvDigi
 //(2) the order in which these collections are merged is identical for CrvDigiMC and CrvDigi
 //(3) ZS and NZS collections need to be kept separate  //TODO //FIXME
+//(4) the ADC values of all collections have the pedestals of CRVCalib. this is not the case
+//    for simulated digis (pedestal of CrvDigitizer) merged into data (pedestals of the database)
 
     bool hasCrvDigiMCs = !_crv_digimc_tags.empty();
 
