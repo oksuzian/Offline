@@ -532,7 +532,16 @@ namespace mu2e
                                                                                //and hit time intervals at both sides are within a limit
         {
           hitPosAndTimeCalculated=true;
-          avgHitPos[lengthDirection]=posOrigin; //correct the longitudinal coordinate of the avgHitPos
+          //correct the longitudinal coordinate of the avgHitPos
+          //the counters of this cluster can be shorter than the longest counters of this sector type: don't go beyond their ends
+          double counterSide0=_sectorMap.at(cluster.begin()->_crvSector).posSide0;
+          double counterSide1=_sectorMap.at(cluster.begin()->_crvSector).posSide1;
+          for(auto hit=cluster.begin(); hit!=cluster.end(); ++hit)
+          {
+            counterSide0=std::min(counterSide0,_sectorMap.at(hit->_crvSector).posSide0);
+            counterSide1=std::max(counterSide1,_sectorMap.at(hit->_crvSector).posSide1);
+          }
+          avgHitPos[lengthDirection]=std::clamp(posOrigin,counterSide0,counterSide1);
           avgHitTime=sideTimes[0]-(posOrigin-posSide0)/_fiberSignalSpeed; //time of hit origin
           //can also be calculated from the other side in the following way:
           //avgHitTime = sideTimes[1]-(posSide1-posOrigin)/_fiberSignalSpeed
