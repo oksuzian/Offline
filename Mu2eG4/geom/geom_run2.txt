@@ -90,6 +90,10 @@ int    vd.verbosityLevel = 0;
 bool   vd.visible        = true;
 bool   vd.solid          = false;
 
+// VD87 is placed relative to the STM sweeper magnet, which STM_v09 does not build:
+// the plane would be 439 mm behind the field-of-view collimator instead of before it.
+bool   vd.STMMagDnStr.build = false;
+
 // // VD right in front of a hall wall
 // double vd.ExtMonCommonPlane.z = -11999.99;
 
