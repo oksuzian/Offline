@@ -74,7 +74,7 @@ CosmicCRY::CosmicCRY(art::Run& run, const SimpleConfig& config, CLHEP::HepRandom
     _altitude(config.getInt("cosmicCRY.altitude", 0)),
     _subboxLength(config.getDouble("cosmicCRY.subboxLength", 100.)),
     _maxShowerEn(config.getDouble("cosmicCRY.maxShowerEn", 1E6)),
-    _minShowerEn(config.getDouble("cosmicCRY.minShowerEn", 50)), _setupString(""),
+    _minShowerEn(config.getDouble("cosmicCRY.minShowerEn", 0)), _setupString(""),
     _refX0(config.getDouble("cosmicCRY.refX0", 0.)),
     _refY0(config.getDouble("cosmicCRY.refY0", 20000.)),
     _refZ0(config.getDouble("cosmicCRY.refZ0", 0.)),
