@@ -94,6 +94,11 @@ namespace mu2e {
     , ptmax_(config().ptmax())
     , makeplots_{config().makeplots()}
   {
+    // -1 and 1.e7 are the defaults, i.e. no limit
+    if(!isNull_ && !maxr_cut_ && (maxr_min_ > -1. || maxr_max_ < 1.e7)) {
+      throw cet::exception("CONFIG") << "GenFilter: maxr_min or maxr_max is set, but filterMaxR is false,"
+                                     << " so the limit would not be applied. Set filterMaxR : true or remove the limits.\n";
+    }
     if(makeplots_){
       art::ServiceHandle<art::TFileService> tfs;
       genTree  = tfs->make<TTree>("GenAna", "GenAna");
