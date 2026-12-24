@@ -306,7 +306,8 @@ namespace mu2e {
         resids[Mu2eKinKal::dresid] = Residual(ca_.doca(),dvar,0.0,ca_.dDdP());
         // optionally use the null hit time measurement to constrain t0
         if(whstate.constrainAbsDriftDt()){
-          double dt = ca_.deltaT() - sresponse_.strawDrift().D2T(fabs(ca_.doca()),dinfo.LorentzAngle_);
+          // D2T takes the uncalibrated (single cluster) distance, so add back the calibration offset
+          double dt = ca_.deltaT() - sresponse_.strawDrift().D2T(fabs(ca_.doca())+dinfo.cDrift_-dinfo.rDrift_,dinfo.LorentzAngle_);
           double tvar = dinfo.driftTimeVar();
           // this overwrites the TOT time constraint, in principle both can be used TODO
           resids[Mu2eKinKal::tresid] = Residual(dt,tvar,0.0,ca_.dTdP());
