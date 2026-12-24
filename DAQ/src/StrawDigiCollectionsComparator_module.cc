@@ -55,7 +55,7 @@ public:
       64};
     fhicl::Atom<bool> normalizeWaveformsTo10Bit{
       fhicl::Name("normalizeWaveformsTo10Bit"),
-      fhicl::Comment("Apply 10-bit normalization (sample & 0x3FF) to both reference and candidate waveforms"),
+      fhicl::Comment("Limit the samples of both reference and candidate waveforms to the largest 10-bit value (1023), as the packet writers do"),
       false};
     fhicl::Atom<bool> normalizePmpTo10Bit{
       fhicl::Name("normalizePmpTo10Bit"),
@@ -152,7 +152,7 @@ std::vector<StrawDigiCollectionsComparator::FlatDigi> StrawDigiCollectionsCompar
       waveform.reserve(samples.size());
       if (normalizeWaveformsTo10Bit) {
         for (auto const sample : samples) {
-          waveform.push_back(static_cast<int>(sample & 0x3FF));
+          waveform.push_back(std::min<int>(sample, 0x3FF));
         }
       } else {
         waveform.assign(samples.begin(), samples.end());

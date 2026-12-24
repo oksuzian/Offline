@@ -50,6 +50,7 @@
 
 #include "TRACE/tracemf.h"
 
+#include <algorithm>
 #include <fstream>
 #include <stdexcept>
 
@@ -132,6 +133,7 @@ constexpr int LOWER_TDC = 16000;
 constexpr int UPPER_TDC = 64000;
 constexpr size_t TRK_MAIN_PACKET_SAMPLES = 3; // ADC samples carried in the main tracker packet
 constexpr size_t TRK_ADC_PACKET_SAMPLES = 12; // ADC samples carried in each extra ADC packet
+constexpr uint16_t TRK_MAX_ADC = 0x3FF;       // the tracker packets hold 10 bits per sample
 
 //--------------------------------------------------------------------
 //
@@ -535,13 +537,13 @@ void ArtBinaryPacketsFromDigis::fillTrackerDataPacket(const StrawDigi& SD,
   size_t numADCPackets = (theWaveform.size() - TRK_MAIN_PACKET_SAMPLES) / TRK_ADC_PACKET_SAMPLES;
   TrkData.mainPacket.NumADCPackets = numADCPackets;
   for (size_t i = 0; i < TRK_MAIN_PACKET_SAMPLES; i++) {
-    TrkData.mainPacket.SetWaveform(i, theWaveform[i]);
+    TrkData.mainPacket.SetWaveform(i, std::min<uint16_t>(theWaveform[i], TRK_MAX_ADC));
   }
   for (size_t i = 0; i < numADCPackets; i++) {
     TrackerADCPacket adcPacket;
     for (size_t j = 0; j < TRK_ADC_PACKET_SAMPLES; j++) {
-      adcPacket.SetWaveform(j,
-                            theWaveform[TRK_MAIN_PACKET_SAMPLES + i * TRK_ADC_PACKET_SAMPLES + j]);
+      auto const sample = theWaveform[TRK_MAIN_PACKET_SAMPLES + i * TRK_ADC_PACKET_SAMPLES + j];
+      adcPacket.SetWaveform(j, std::min<uint16_t>(sample, TRK_MAX_ADC));
     }
     TrkData.adcPacketVec.push_back(adcPacket);
     headerData.TransferByteCount += sizeof(TrackerADCPacket);

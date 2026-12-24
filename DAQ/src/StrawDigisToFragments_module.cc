@@ -38,6 +38,8 @@ namespace {
 using TrackerDataPacket = mu2e::TrackerDataDecoder::TrackerDataPacket;
 using TrackerADCPacket = mu2e::TrackerDataDecoder::TrackerADCPacket;
 
+constexpr uint16_t maxPacketADC = 0x3FF; // the packets hold 10 bits per sample
+
 struct TrackerHitPayload {
   TrackerDataPacket mainPacket;
   std::vector<TrackerADCPacket> adcPackets;
@@ -128,7 +130,7 @@ TrackerHitPayload encodeTrackerHit(mu2e::StrawDigi const& digi,
 
   auto const& samples = waveform.samples();
   for (size_t i = 0; i < 3; ++i) {
-    payload.mainPacket.SetWaveform(i, (i < samples.size() ? samples[i] : 0));
+    payload.mainPacket.SetWaveform(i, (i < samples.size() ? std::min<uint16_t>(samples[i], maxPacketADC) : 0));
   }
 
   size_t const numADCPackets = waveformPacketCount(waveform);
@@ -138,7 +140,7 @@ TrackerHitPayload encodeTrackerHit(mu2e::StrawDigi const& digi,
     TrackerADCPacket packet;
     for (size_t j = 0; j < 12; ++j) {
       size_t const sampleIndex = 3 + i * 12 + j;
-      packet.SetWaveform(j, (sampleIndex < samples.size() ? samples[sampleIndex] : 0));
+      packet.SetWaveform(j, (sampleIndex < samples.size() ? std::min<uint16_t>(samples[sampleIndex], maxPacketADC) : 0));
     }
     payload.adcPackets.push_back(packet);
   }
