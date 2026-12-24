@@ -113,10 +113,10 @@ int main(int argc, char** argv) {
         ulim = atoi(optarg);
         break;
       case 'a':
-        llim = atoi(optarg);
+        tight = atof(optarg);
         break;
       case 'e':
-        ulim = atoi(optarg);
+        loose = atof(optarg);
         break;
       case 'i':
         indep = 1;
@@ -205,11 +205,11 @@ int main(int argc, char** argv) {
   pp.SetMaxStat(ulim);
 
   TValPar& pr = pp.GetPar();
-  // once these are set, then indep won't override them
+  // indep sets the default thresholds, so it has to come first
   // only set them if actually requested
+  pr.SetIndependent(indep);
   if (loose < 9998.0) pr.SetLoose(loose);
   if (tight < 9998.0) pr.SetTight(tight);
-  pr.SetIndependent(indep);
   pr.SetUnder(under);
   pr.SetOver(over);
   pr.SetScale1(scale1);
