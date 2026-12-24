@@ -121,30 +121,13 @@ int OpenTool::table(const std::string& name, uint32_t run, uint32_t subrun,
   _iovs.rowToCsv(sstream, ind);
   metadata = sstream.str();
 
-  // now, starting from this iov, find when it gets superceded
+  // now, starting from this iov, cut out all later iovs, which supercede it.
+  // They do not include this subrun, keep the piece that does
   iov = _iovs.rows()[ind].iov();
-  // these will be the end, start with this iov entry
-  uint32_t erun{iov.endRun()}, esubrun{iov.endSubrun()};
-
-  // search the later iovs, and look for superceeding iovs
-  // with larger run number, indicating the end of this iov
   for (size_t ii = ind + 1; ii < _iovs.nrow(); ii++) {
-    DbIoV eiov = _iovs.rows()[ii].iov();
-    // if this iov is past the current subrun
-    if (eiov.startRun() > run ||
-        (eiov.startRun() == run && eiov.startSubrun() > subrun)) {
-      // and earlier than any other found so far
-      if (eiov.startRun() < erun ||
-          (eiov.startRun() == erun && eiov.startSubrun() < esubrun)) {
-        // it defines the end of the current iov
-        erun = eiov.startRun();
-        esubrun = eiov.startSubrun();
-      }
-    }
+    iov.subtract(_iovs.rows()[ii].iov(), run, subrun);
   }
 
-  // reset the iov end
-  iov = DbIoV(iov.startRun(), iov.startSubrun(), erun, esubrun);
   // now fetch the table itself
   auto ptr = DbTableFactory::newTable(name);
   rc = _reader.fillTableByCid(ptr, cid);
