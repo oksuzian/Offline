@@ -2,6 +2,8 @@
 // C++ includes
 #include <iostream>
 
+#include "cetlib_except/exception.h"
+
 // Mu2e includes
 #include "Offline/TrackerConditions/inc/TrackerPanelMap.hh"
 #include <sstream>
@@ -35,6 +37,19 @@ namespace mu2e {
 
 //-----------------------------------------------------------------------------
   void TrackerPanelMap::add(const TrkPanelMap::Row& Tpm) {
+    if ((Tpm.mnid()        < 0) or (Tpm.mnid()        >= kMaxPanels)         or
+        (Tpm.uniquePlane() < 0) or (Tpm.uniquePlane() >= kMaxPlanes)         or
+        (Tpm.panel()       < 0) or (Tpm.panel()       >= StrawId::_npanels)  or
+        (Tpm.dtc()         < 0) or (Tpm.dtc()         >= kMaxPlanes)         or
+        (Tpm.link()        < 0) or (Tpm.link()        >= StrawId::_npanels)) {
+      throw cet::exception("TRACKERPANELMAP_BAD_ROW")
+        << "TrackerPanelMap: row out of range, mnid:" << Tpm.mnid() << " plane:" << Tpm.uniquePlane()
+        << " panel:" << Tpm.panel() << " dtc:" << Tpm.dtc() << " link:" << Tpm.link() << "\n";
+    }
+    if (_map.size() >= kMaxPanels) { // more rows would move the ones the pointers below refer to
+      throw cet::exception("TRACKERPANELMAP_TOO_MANY_ROWS")
+        << "TrackerPanelMap: more than " << int(kMaxPanels) << " rows\n";
+    }
     _map.push_back(Tpm);
     const TrkPanelMap::Row* r = &_map.back();
     _tpm_by_mnid   [r->mnid()       ]             = r;
