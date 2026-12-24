@@ -114,6 +114,8 @@ namespace mu2e {
 
     void printProvenance(art::Provenance const& p);
     bool excludedCollection(art::Provenance const& p, InputTags const& tags);
+    // the number of good pointers: with skipDereference, being available is enough
+    int nGood(int available, int dereferenced) const { return _skipDereference ? available : dereferenced; }
 
     bool checkSimParticle(SimParticleCollection const& coll);
     bool checkStepPointMC(StepPointMCCollection const& coll);
@@ -304,7 +306,7 @@ namespace mu2e {
     } // loop over SP in coll
 
     bool rc;
-    rc = (ne==n && nn+ns==n && ni==nn && gi==gn && di==nd);
+    rc = (ne==n && nn+ns==n && nGood(na,ni)==nn && nGood(ga,gi)==gn && nGood(da,di)==nd);
 
     if(_verbose<1 && !rc) return rc;
     // report
@@ -347,7 +349,7 @@ namespace mu2e {
       }
     } // loop over SP in coll
 
-    bool rc = (ni==n);
+    bool rc = (nGood(na,ni)==n);
     if(_verbose<1 && !rc) return rc;
     // report
 
@@ -388,7 +390,7 @@ namespace mu2e {
       }
     } // loop over SP in coll
 
-    bool rc = (ni==n);
+    bool rc = (nGood(na,ni)==n);
     if(_verbose<1 && !rc) return rc;
     // report
 
@@ -420,7 +422,7 @@ namespace mu2e {
       }
     } // loop over SP in coll
 
-    bool rc = (ni==n);
+    bool rc = (nGood(na,ni)==n);
     if(_verbose<1 && !rc) return rc;
     // report
 
@@ -459,7 +461,7 @@ namespace mu2e {
       }
     } // loop over SDMC in coll
 
-    bool rc = (ni==np);
+    bool rc = (nGood(na,ni)==np);
     if(_verbose<1 && !rc) return rc;
     // report
 
@@ -495,7 +497,7 @@ namespace mu2e {
       } // loop over Simparticles in a digi
     } // loop over SP in coll
 
-    bool rc = (ni==n);
+    bool rc = (nGood(na,ni)==n);
     if(_verbose<1 && !rc) return rc;
     // report
 
@@ -529,7 +531,7 @@ namespace mu2e {
       }
     } // loop over SS in coll
 
-    bool rc = (ni==n);
+    bool rc = (nGood(na,ni)==n);
     if(_verbose<1 && !rc) return rc;
     // report
 
@@ -562,7 +564,7 @@ namespace mu2e {
       }
     } // loop over SS in coll
 
-    bool rc = (n<10 || (n>10 && ni>=n/2));
+    bool rc = (n<10 || (n>10 && nGood(na,ni)>=n/2));
     if(_verbose>0) {
     // report
       std::cout << "Note: about 5-10% of the digis are from noise and have empty SimParticle" << std::endl;
@@ -596,7 +598,7 @@ namespace mu2e {
       }
     } // loop over SDMC in coll
 
-    rc = rc && (n<10 || (n>10 && ni>=n/2));
+    rc = rc && (n<10 || (n>10 && nGood(na,ni)>=n/2));
     if(_verbose<1 && !rc) return rc;
     // report
 
