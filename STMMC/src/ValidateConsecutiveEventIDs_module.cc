@@ -1,4 +1,4 @@
-// Count number of events mixed with Mix.fcl
+// Check that the event IDs are consecutive
 // Original author: Pawel Plesniak
 
 // stdlib includes
@@ -26,7 +26,7 @@
 
 
 namespace mu2e {
-  class CountMixedEvents : public art::EDAnalyzer {
+  class ValidateConsecutiveEventIDs : public art::EDAnalyzer {
   public:
     using Name=fhicl::Name;
     using Comment=fhicl::Comment;
@@ -34,7 +34,7 @@ namespace mu2e {
       fhicl::Atom<art::InputTag> stepPointMCsTagEleBeamCat{Name("stepPointMCsTagEleBeamCat"), Comment("Name of EleBeamCat events to search for")};
     };
     typedef art::EDAnalyzer::Table<Config> Parameters;
-    explicit CountMixedEvents(const Parameters& conf);
+    explicit ValidateConsecutiveEventIDs(const Parameters& conf);
     void analyze(const art::Event& evt) override;
     unsigned int id = 1;
     size_t tmp = 0;
@@ -44,11 +44,11 @@ namespace mu2e {
     art::ProductToken<StepPointMCCollection> StepPointMCsTokenEleBeamCat;
   };
 
-  CountMixedEvents::CountMixedEvents(const Parameters& conf)
+  ValidateConsecutiveEventIDs::ValidateConsecutiveEventIDs(const Parameters& conf)
     : art::EDAnalyzer(conf),
     StepPointMCsTokenEleBeamCat(consumes<StepPointMCCollection>(conf().stepPointMCsTagEleBeamCat())) {};
 
-  void CountMixedEvents::analyze(const art::Event& event) {
+  void ValidateConsecutiveEventIDs::analyze(const art::Event& event) {
     // Get the hits corresponding to the StepPointMCCollection of interest
     auto const& StepPointMCsEleBeamCat = event.getProduct(StepPointMCsTokenEleBeamCat);
     tmp = StepPointMCsEleBeamCat.size();
@@ -63,4 +63,4 @@ namespace mu2e {
   };
 }; // namespace mu2e
 
-DEFINE_ART_MODULE(mu2e::CountMixedEvents)
+DEFINE_ART_MODULE(mu2e::ValidateConsecutiveEventIDs)
