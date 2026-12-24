@@ -388,6 +388,9 @@ namespace mu2e {
     if ( _config.getBool("inGaragePosition",false) && _config.getBool("garage.extractOPA_IPA_ST")) {
       theDS3 = "garageFakeDS3Vacuum";
       theDS2 = "garageFakeDS2Vacuum";
+      mf::LogWarning("GEOM") << "garage.extractOPA_IPA_ST moves the stopping target and the proton absorbers only in Geant4.\n"
+                             << "The StoppingTarget and MECOStyleProtonAbsorber geometry objects and the virtual detectors\n"
+                             << "ST_In, ST_Out and STMUpstream stay at the nominal position.";
     }
     VolumeInfo const & detSolUpstreamVacInfo   = ( _config.getBool("isDumbbell",false) ) ? _helper->locateVolInfo(theDS3) : _helper->locateVolInfo(theDS2);//DS3Vacuum to move the targets
 
