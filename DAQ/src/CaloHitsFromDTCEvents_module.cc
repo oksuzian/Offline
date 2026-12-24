@@ -22,6 +22,7 @@
 #include "Offline/ProditionsService/inc/ProditionsHandle.hh"
 #include "Offline/RecoDataProducts/inc/CaloHit.hh"
 #include "Offline/RecoDataProducts/inc/IntensityInfoCalo.hh"
+#include "Offline/RecoDataProducts/inc/ProtonBunchTime.hh"
 
 #include <algorithm>
 #include <cmath>
@@ -56,6 +57,10 @@ public:
     fhicl::Atom<int> data_type{fhicl::Name("dataType"),
                                fhicl::Comment("Data type (0:standard, 1:debug, 2:counters)"), 0};
     fhicl::Atom<int> diagLevel{fhicl::Name("diagLevel"), fhicl::Comment("diagnostic level")};
+    fhicl::Atom<art::InputTag> pbtTag{
+        fhicl::Name("ProtonBunchTimeTag"),
+        fhicl::Comment("ProtonBunchTime producer: hit times are relative to this time, as for straw hits"),
+        "EWMProducer"};
     fhicl::Atom<float> deltaTPulses{
         fhicl::Name("deltaTPulses"),
         fhicl::Comment(
@@ -95,6 +100,7 @@ private:
                             std::unique_ptr<mu2e::CaloHitCollection> const& calo_hits,
                             std::unique_ptr<mu2e::CaloHitCollection> const& caphri_hits,
                             std::unique_ptr<mu2e::IntensityInfoCalo> const& int_info,
+                            double pbtOffset,
                             double& evtEnergy);
 
   void addPulse(uint16_t& crystalID, float& time, float& eDep,
@@ -103,6 +109,7 @@ private:
 
   int data_type_;
   int diagLevel_;
+  const art::ProductToken<mu2e::ProtonBunchTime> pbttoken_;
 
   art::InputTag caloFragmentsTag_;
   float deltaTPulses_, hitEDepMax_, hitEDepMin_, caphriEDepMax_, caphriEDepMin_, nPEperMeV_,
@@ -169,6 +176,7 @@ art::CaloHitsFromDTCEvents::CaloHitsFromDTCEvents(
     const art::EDProducer::Table<Config>& config) :
     art::EDProducer{config}, data_type_(config().data_type()),
     diagLevel_(config().diagLevel()),
+    pbttoken_(consumes<mu2e::ProtonBunchTime>(config().pbtTag())),
     deltaTPulses_(config().deltaTPulses()), hitEDepMax_(config().hitEDepMax()),
     hitEDepMin_(config().hitEDepMin()), caphriEDepMax_(config().caphriEDepMax()),
     caphriEDepMin_(config().caphriEDepMin()), nPEperMeV_(config().nPEperMeV()),
@@ -193,6 +201,7 @@ void art::CaloHitsFromDTCEvents::produce(Event& event) {
 
   mu2e::CalDAQMap const& calodaqconds = _calodaqconds_h.get(event.id());
   mu2e::CalCalib const& calCalib = _caloCalib_h.get(event.id());
+  const double pbtOffset = event.getValidHandle(pbttoken_)->pbtime_;
 
   // Collection of CaloHits for the event
   std::unique_ptr<mu2e::CaloHitCollection> calo_hits(new mu2e::CaloHitCollection);
@@ -214,7 +223,7 @@ void art::CaloHitsFromDTCEvents::produce(Event& event) {
     for (auto& subevent : caloSEvents) {
       decoderColl->emplace_back(subevent);
       auto& decoder = decoderColl->back();
-      analyze_calorimeter_(calodaqconds, calCalib, decoder, calo_hits, caphri_hits, int_info, evtEnergy);
+      analyze_calorimeter_(calodaqconds, calCalib, decoder, calo_hits, caphri_hits, int_info, pbtOffset, evtEnergy);
       for (size_t i = 0; i < decoder.block_count(); ++i) {
         totalSize += decoder.blockSizeBytes(i);
       }
@@ -256,6 +265,7 @@ void art::CaloHitsFromDTCEvents::analyze_calorimeter_(
     std::unique_ptr<mu2e::CaloHitCollection> const& calo_hits,
     std::unique_ptr<mu2e::CaloHitCollection> const& caphri_hits,
     std::unique_ptr<mu2e::IntensityInfoCalo> const& int_info,
+    double pbtOffset,
     double& evtEnergy) {
 
   auto dtcID = cc.event_.GetDTCID();
@@ -327,6 +337,7 @@ void art::CaloHitsFromDTCEvents::analyze_calorimeter_(
         double timeOffset = calCalib.timeoffset(SiPMID);
         float eDep = thisHitPeak * adc2MeV;
         float time = (thisHitPacket.Time + peakIndex) * mu2e::CaloConst::_digitizationPeriod - timeOffset; // packet Time is in clock ticks
+        time -= pbtOffset; // time from the proton bunch, as in CaloHitMakerFast
 
         bool isCaphri = offlineId.crystal().isCaphri();
         if(!isCaphri) ++nhits[offlineId.crystal().disk()];
@@ -407,6 +418,7 @@ void art::CaloHitsFromDTCEvents::analyze_calorimeter_(
         double timeOffset = calCalib.timeoffset(SiPMID);
         float eDep = thisHitPeak * adc2MeV;
         float time = (thisHitPacket.Time + peakIndex) * mu2e::CaloConst::_digitizationPeriod - timeOffset; // packet Time is in clock ticks
+        time -= pbtOffset; // time from the proton bunch, as in CaloHitMakerFast
 
         bool isCaphri = offlineId.crystal().isCaphri();
         if(!isCaphri) ++nhits[offlineId.crystal().disk()];
