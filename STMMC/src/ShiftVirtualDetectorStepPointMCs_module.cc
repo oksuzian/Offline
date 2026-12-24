@@ -4,6 +4,7 @@
 // Original author: Pawel Plesniak
 
 // stdlib includes
+#include <cmath>
 #include <iostream>
 #include <string>
 
@@ -23,8 +24,6 @@
 #include "canvas/Utilities/InputTag.h"
 
 // Offline includes
-#include "Offline/GlobalConstantsService/inc/GlobalConstantsHandle.hh"
-#include "Offline/GlobalConstantsService/inc/ParticleDataList.hh"
 #include "Offline/MCDataProducts/inc/ProcessCode.hh"
 #include "Offline/MCDataProducts/inc/SimParticle.hh"
 #include "Offline/MCDataProducts/inc/StepPointMC.hh"
@@ -56,19 +55,18 @@ namespace mu2e {
       virtual void produce(art::Event& event) override;
       void makeNewStepPointMC(const StepPointMC &step, art::Ptr<SimParticle> const &particle, StepPointMC &newStepPointer, CLHEP::Hep3Vector newPosition, CLHEP::Hep3Vector newPostPosition, CLHEP::Hep3Vector newMomentum, CLHEP::Hep3Vector newPostMomentum);
     private:
+      CLHEP::Hep3Vector scaleTransverseMomentum(const CLHEP::Hep3Vector& momentum) const;
       art::ProductToken<StepPointMCCollection> StepPointMCsToken;
       VolumeId_type VirtualDetectorID = 0; // Filter out all the StepPointMCs from VD101 for resampling
       const double xHPGeAbsorber = -3944.6, HPGeAbsorberHalfWidth = 25, SSCApertureSpacing = 81.2;
       double inputX = 0.0,  inputY = 0.0,  inputZ = 0.0; // Old position coordinates
       double outputX = 0.0, outputY = 0.0, outputZ = 0.0; // New position coordinates
       double x = 0.0, y = 0.0, z = 0.0; // Buffer variables
-      double mass = 0.0, preE = 0.0, preE2 = 0.0, postE = 0.0, postE2 = 0.0, newPrePz = 0.0, newPrePz2 = 0.0, newPostPz = 0.0, newPostPz2 = 0.0;
       double inputRadius = 0.0, outputRadius = 0.0; // Radii of VD101 and SSC apertures
       double scaleFactor = 0.0; // Scale the distance from the centre of VD101 to the hit position by this factor, ratio of VD101 to SSCAperture radii.
       int pdgID = 0;
       CLHEP::Hep3Vector oldPosition, oldPostPosition, oldMomentum, oldPostMomentum, newPosition, newPostPosition, newMomentum, newPostMomentum, oldCentre, distanceFromOldCentre, newCentre, distanceFromNewCentre;
       StepPointMC newStep;
-      GlobalConstantsHandle<ParticleDataList> pdt;
   };
 
   ShiftVirtualDetectorStepPointMCs::ShiftVirtualDetectorStepPointMCs(const Parameters& conf) :
@@ -110,7 +108,6 @@ namespace mu2e {
       if ((particle->pdgId() != pdgID) && (pdgID != 0))
         continue;
 
-      mass = pdt->particle(particle->pdgId()).mass();
       oldPosition = step.position();
       oldPostPosition = step.postPosition();
       oldMomentum = step.momentum();
@@ -128,19 +125,8 @@ namespace mu2e {
       newPostPosition = newPosition + (oldPostPosition - oldPosition) * scaleFactor;
       newPostPosition.setZ(newCentre.z() + (oldPostPosition - oldPosition).z());
 
-      preE = std::sqrt(oldMomentum.mag2() + mass * mass);
-      newMomentum.setX(oldMomentum.x() * scaleFactor);
-      newMomentum.setY(oldMomentum.y() * scaleFactor);
-      newMomentum.setZ(preE - oldMomentum.perp() * scaleFactor);
-      if (newMomentum.mag() - oldMomentum.mag() > std::numeric_limits<double>::epsilon())
-        throw cet::exception("LogicError", "Difference in momentum magnitude is large");
-
-      postE = std::sqrt(oldPostMomentum.mag2()+mass*mass);
-      newPostMomentum.setX(oldPostMomentum.x() * scaleFactor);
-      newPostMomentum.setY(oldPostMomentum.y() * scaleFactor);
-      newPostMomentum.setZ(postE - oldPostMomentum.perp() * scaleFactor);
-      if (newPostMomentum.mag() - oldPostMomentum.mag() > std::numeric_limits<double>::epsilon())
-        throw cet::exception("LogicError", "Difference in momentum magnitude is large");
+      newMomentum = scaleTransverseMomentum(oldMomentum);
+      newPostMomentum = scaleTransverseMomentum(oldPostMomentum);
 
       makeNewStepPointMC(step, particle, newStep, newPosition, newPostPosition, newMomentum, newPostMomentum); // Convert it into a StepPointMC
       _outputStepPointMCs->emplace_back(newStep); // Add it to the collection
@@ -160,13 +146,8 @@ namespace mu2e {
           newPostPosition = newPosition + (oldPostPosition-oldPosition)*scaleFactor;
           newPostPosition.setZ(newCentre.z()+(oldPostPosition-oldPosition).z());
 
-          newMomentum.setX(-1*scaleFactor*oldMomentum.x());
-          newMomentum.setY(scaleFactor*oldMomentum.y());
-          newMomentum.setZ(newPrePz);
-
-          newPostMomentum.setX(-1*scaleFactor*oldPostMomentum.x());
-          newPostMomentum.setY(scaleFactor*oldPostMomentum.y());
-          newPostMomentum.setZ(newPostPz);
+          newMomentum.setX(-newMomentum.x());
+          newPostMomentum.setX(-newPostMomentum.x());
 
           makeNewStepPointMC(step, particle, newStep, newPosition, newPostPosition, newMomentum, newPostMomentum); // Convert it into a StepPointMC
           _outputStepPointMCs->emplace_back(newStep); // Add it to the collection
@@ -175,6 +156,14 @@ namespace mu2e {
 
     event.put(std::move(_outputStepPointMCs));
     return;
+  };
+
+  // Scale the transverse momentum like the positions, and set pz so that the total momentum does not change
+  CLHEP::Hep3Vector ShiftVirtualDetectorStepPointMCs::scaleTransverseMomentum(const CLHEP::Hep3Vector& momentum) const {
+    const double pz2 = momentum.mag2() - scaleFactor * scaleFactor * momentum.perp2();
+    if (pz2 < 0)
+      throw cet::exception("LogicError") << "Scaled transverse momentum is larger than the total momentum, scale factor " << scaleFactor << "\n";
+    return CLHEP::Hep3Vector(momentum.x() * scaleFactor, momentum.y() * scaleFactor, std::copysign(std::sqrt(pz2), momentum.z()));
   };
 
   void ShiftVirtualDetectorStepPointMCs::makeNewStepPointMC(const StepPointMC &step, art::Ptr<SimParticle> const &particle, StepPointMC &newStepPointer, CLHEP::Hep3Vector newPosition, CLHEP::Hep3Vector newPostPosition, CLHEP::Hep3Vector newMomentum, CLHEP::Hep3Vector newPostMomentum) {
