@@ -94,6 +94,7 @@ namespace mu2e {
     if(debug_ > 0)std::cout << "Absorber StepPointMC collection has " << absspmccol.size() << " Entries" << std::endl;
     // match steps by their sim particle. There is only 1 volume for IPA
     SurfaceStep absorberstep;
+    double lasttime(0.0); // time of the last StepPointMC in the current SurfaceStep
     for(auto const& spmc : absspmccol) {
       // convert to detector coordinates
       auto spmcpos = XYZVectorF(det->toDetector(spmc.position()));
@@ -103,7 +104,7 @@ namespace mu2e {
       if(absorberstep.simParticle() == spmc.simParticle()){
         if(debug_ > 2) std::cout << "Same SimParticle" << std::endl;
         // then time;
-        auto tgap = fabs(absorberstep.time()-spmc.time());
+        auto tgap = fabs(lasttime-spmc.time());
         auto dgap = (absorberstep.endPosition() - spmcpos).R();
         if(spmc.time() < absorberstep.time())throw cet::exception("Simulation") << " StepPointMC times out-of-order" << std::endl;
         if(debug_ > 2) std::cout << "Time gap " << tgap << " Distance gap " << dgap << std::endl;
@@ -129,6 +130,7 @@ namespace mu2e {
         absorberstep = SurfaceStep(sid,spmc,det);
         if(debug_ > 1)std::cout <<"New step" << std::endl;
       }
+      lasttime = spmc.time();
     }
     // save last step
     if(absorberstep.surfaceId() != SurfaceIdDetail::unknown && absorberstep.simParticle().isNonnull())ssc->push_back(absorberstep);
@@ -149,7 +151,7 @@ namespace mu2e {
       if(ststep.simParticle() == spmc.simParticle() && ststep.surfaceId().index()== (int)spmc.volumeId()){
         if(debug_ > 2) std::cout << "Same SimParticle" << std::endl;
         // then time;
-        auto tgap = fabs(ststep.time()-spmc.time());
+        auto tgap = fabs(lasttime-spmc.time());
         auto dgap = (ststep.endPosition() - spmcpos).R();
         if(spmc.time() < ststep.time())throw cet::exception("Simulation") << " StepPointMC times out-of-order" << std::endl;
         if(debug_ > 2) std::cout << "Time gap " << tgap << " Distance gap " << dgap << std::endl;
@@ -170,6 +172,7 @@ namespace mu2e {
         ststep = SurfaceStep(stid,spmc,det);
         if(debug_ > 1)std::cout <<"New step" << std::endl;
       }
+      lasttime = spmc.time();
     }
     if(ststep.surfaceId() != SurfaceIdDetail::unknown && ststep.simParticle().isNonnull())ssc->push_back(ststep);
     auto nststeps = ssc->size() - nabsorbersteps - nvdsteps;
