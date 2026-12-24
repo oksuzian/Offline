@@ -74,7 +74,7 @@ namespace mu2e {
       fhicl::Atom<double> beamSpotSigma {Name("beamSpotSigma"), Comment("Beamspot is 2D gaussian with this sigma in x and y.") };
 
       fhicl::Atom<double> czmin {Name("czmin"), Comment("Limit on generated z over a unit sphere."), -1.};
-      fhicl::Atom<double> czmax {Name("czmax"), Comment("Limit on generated z over a unit sphere."), 1.};
+      fhicl::Atom<double> czmax {Name("czmax"), Comment("Limit on generated z over a unit sphere. The default is along the beam."), -1.};
 
       fhicl::Atom<double> phimin {Name("phimin"), Comment("Limit on generated phi over a unit sphere."), 0.};
       fhicl::Atom<double> phimax {Name("phimax"), Comment("Limit on generated phi over a unit sphere."), CLHEP::twopi};
