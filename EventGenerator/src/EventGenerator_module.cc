@@ -56,6 +56,7 @@
 
 // C++ includes.
 #include <iostream>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -271,6 +272,19 @@ namespace mu2e {
 
     // Require that 0 or 1 of the generators to be present.
     requireUniqueKey( keys, config );
+
+    // These generators are modules of their own: { name in the configuration file, module type }
+    const std::map<string,string> movedGenerators = {
+      { "primaryProtonGun", "PrimaryProtonGun" },
+      { "extMonFNALGun",    "ExtMonFNALGun"    }
+    };
+    for ( auto const& [ name, moduleType ] : movedGenerators ){
+      if ( config.getBool( name + ".do", false ) ){
+        throw cet::exception("CONFIG")
+          << "EventGenerator: " << name << ".do is true in " << _configfile
+          << ", but EventGenerator cannot run this generator.  Use module_type : " << moduleType << "\n";
+      }
+    }
 
   }
 
