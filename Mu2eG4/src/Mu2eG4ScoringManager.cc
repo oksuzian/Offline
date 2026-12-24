@@ -221,11 +221,12 @@ namespace mu2e {
   //------------------------------------------------------------------------------------------------------------
   Mu2eG4ScoringManager::ScorerCode Mu2eG4ScoringManager::hashScorer(const G4String& str)
   {
+    // PassageCellFlux contains CellFlux: test it first
+    if (str.find("PassageCellFlux") != std::string::npos) return ScorerCode::PassageCellFlux;
     if (str.find("CellFlux")        != std::string::npos) return ScorerCode::CellFlux;
     if (str.find("DoseDeposit")     != std::string::npos) return ScorerCode::DoseDeposit;
     if (str.find("EnergyDeposit")   != std::string::npos) return ScorerCode::EnergyDeposit;
     if (str.find("FlatSurfaceFlux") != std::string::npos) return ScorerCode::FlatSurfaceFlux;
-    if (str.find("PassageCellFlux") != std::string::npos) return ScorerCode::PassageCellFlux;
     if (str.find("VolumeFlux")      != std::string::npos) return ScorerCode::VolumeFlux;
     if (str.find("TrackCounter")    != std::string::npos) return ScorerCode::TrackCounter;
     if (str.find("PromptDoseEff")   != std::string::npos) return ScorerCode::PromptDoseEff;
