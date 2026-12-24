@@ -106,7 +106,9 @@ namespace mu2e {
     Generator_->finishInitialization(eng_, conf().stoppingTargetMaterial(), true);
 
     if(pdgId_==PDGCode::e_plus) {
-      muonLifeTime_=0; //decay time already included for stopped muon(+) FIXME!!!
+      // a stopped mu+ is not captured: use its free lifetime. The end time of a
+      // particle that decays at rest is its stopping time, without the decay time
+      muonLifeTime_ = GlobalConstantsHandle<PhysicsParams>()->getParticleLifetime(PDGCode::mu_plus);
     }
   }
 

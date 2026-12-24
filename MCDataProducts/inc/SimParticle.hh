@@ -214,7 +214,8 @@ namespace mu2e {
     double weight() const { return _weight; }
     void   setWeight(double w) { _weight = w; }
 
-    // Information at the end of the track.
+    // Information at the end of the track. For a particle which decays or is captured
+    // at rest, the end times do not include the time spent at rest.
     CLHEP::Hep3Vector endPosition()  const { return GenVector::Hep3Vec(_endPosition);}
     CLHEP::HepLorentzVector endMomentum() const { return GenVector::HepLorentzVec(_endMomentum);}
     XYZVectorD  const& endPosXYZ()   const { return _endPosition;}
