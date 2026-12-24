@@ -336,6 +336,14 @@ void mu2e::StrawDigisFromArtdaqFragments::produce(art::Event& event) {
         if (frag->type() == mu2e::FragmentType::CFO)        continue;
         uint8_t* fdata        = (uint8_t*) (frag->dataBegin());
         uint8_t* last_address = fdata+frag->dataSizeBytes();
+//-----------------------------------------------------------------------------
+// in the current data format, only the DTCEVT and TRK fragments hold DTC data,
+// skip the fragments of other detectors
+//-----------------------------------------------------------------------------
+        if (not missingDTCHeaders_ and artdaq::Fragment::isUserFragmentType(frag->type()) and
+            (frag->type() != mu2e::FragmentType::DTCEVT) and
+            (frag->type() != mu2e::FragmentType::TRK   )     )
+                                                            continue;
 
         if (not missingDTCHeaders_) {
 //-----------------------------------------------------------------------------
@@ -375,6 +383,13 @@ void mu2e::StrawDigisFromArtdaqFragments::produce(art::Event& event) {
           RocDataHeaderPacket_t* rdh = (RocDataHeaderPacket_t*) roc_data;
           int nhits = 0;
           int header_printed = 0;
+//------------------------------------------------------------------------------
+// skip ROC blocks of other subdetectors
+//------------------------------------------------------------------------------
+          if (rdh->subsystemID != DTCLib::DTC_Subsystem::DTC_Subsystem_Tracker) {
+            roc_data += (rdh->packetCount+1)*packet_size;
+            continue;
+          }
 //------------------------------------------------------------------------------
 // skip empty ROC blocks
 //------------------------------------------------------------------------------
