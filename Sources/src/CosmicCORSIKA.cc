@@ -198,6 +198,7 @@ namespace mu2e {
                 continue;
               n_part++;
               const int pdgId = corsikaToPdgId.at(id);
+              // CORSIKA (x,y,up) -> Mu2e (z,x,y), for the momentum and for the position
               const float P_x = _buf.fl[iword + i_part + 2] * _GeV2MeV;
               const float P_y = -_buf.fl[iword + i_part + 3] * _GeV2MeV;
               const float P_z = _buf.fl[iword + i_part + 1] * _GeV2MeV;
@@ -205,7 +206,7 @@ namespace mu2e {
               int boxnox = 0, boxnoz = 0;
 
               const float x = wrapvarBoxNo(_buf.fl[iword + i_part + 5] * _cm2mm + xOffset, _targetBoxXmin - _showerAreaExtension, _targetBoxXmax + _showerAreaExtension, boxnox);
-              const float z = wrapvarBoxNo(-_buf.fl[iword + i_part + 4] * _cm2mm + zOffset, _targetBoxZmin - _showerAreaExtension, _targetBoxZmax + _showerAreaExtension, boxnoz);
+              const float z = wrapvarBoxNo(_buf.fl[iword + i_part + 4] * _cm2mm + zOffset, _targetBoxZmin - _showerAreaExtension, _targetBoxZmax + _showerAreaExtension, boxnoz);
               std::pair xz(boxnox, boxnoz);
               const float m = pdt->particle(pdgId).mass(); // to MeV
 
