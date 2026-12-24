@@ -52,7 +52,6 @@ FullDriftFit::FullDriftFit(ComboHitCollection const& _chits, StrawResponse const
   pdf_times = new double[N_tbins];
   pdf_taus = new double[N_taubins];
   pdf_sigmas = new double[N_sbins];
-  pdf = new double[N_tbins * N_taubins * N_sbins];
 
   Min_t = 0.1;
   Min_tau = 5;
@@ -75,7 +74,13 @@ FullDriftFit::FullDriftFit(ComboHitCollection const& _chits, StrawResponse const
   for (int i = 0; i < N_taubins; i++) {
     pdf_taus[i] = Min_tau + delta_Tau * i;
   }
-  this->CalculateFullPDF();
+  // the table depends only on the constants above and takes seconds to fill: do it once per job
+  static std::vector<double> const table = [this]() {
+    std::vector<double> filled(N_tbins * N_taubins * N_sbins, 0.);
+    this->CalculateFullPDF(filled);
+    return filled;
+  }();
+  pdf = table.data();
 }
 
 int FullDriftFit::Factorial(int const& k) {
@@ -88,7 +93,7 @@ int FullDriftFit::Factorial(int const& k) {
   return response;
 }
 
-void FullDriftFit::CalculateFullPDF() {
+void FullDriftFit::CalculateFullPDF(std::vector<double>& table) {
 
   for (int is = 0; is < N_sbins; is++) {
     double sigma = this->pdf_sigmas[is];
@@ -103,7 +108,7 @@ void FullDriftFit::CalculateFullPDF() {
           double time_tau = this->delta_T * it1;
           double val_tau = pow(1 / tau, k) * pow(time_tau, k - 1) * exp(-time_tau / tau) /
                            (double)Factorial(k - 1);
-          this->pdf[is * N_taubins * N_tbins + itau * N_tbins + (it0 + it1)] +=
+          table[is * N_taubins * N_tbins + itau * N_tbins + (it0 + it1)] +=
               time_gaussian * val_tau;
         }
       }
@@ -114,11 +119,11 @@ void FullDriftFit::CalculateFullPDF() {
     for (int itau = 0; itau < N_taubins; itau++) {
       double total = 0;
       for (int it = 0; it < N_tbins; it++) {
-        total += this->pdf[is * N_taubins * N_tbins + itau * N_tbins + it];
+        total += table[is * N_taubins * N_tbins + itau * N_tbins + it];
       }
 
       for (int it = 0; it < N_tbins; it++) {
-        this->pdf[(is * N_taubins * N_tbins) + (itau * N_tbins) + it] /= total;
+        table[(is * N_taubins * N_tbins) + (itau * N_tbins) + it] /= total;
       }
     }
   }
@@ -129,7 +134,6 @@ void FullDriftFit::DeleteArrays() const {
   delete[] pdf_sigmas;
   delete[] pdf_taus;
   delete[] pdf_times;
-  delete[] pdf;
 }
 
 double FullDriftFit::InterpolatePDF(double const& time_residual, double const& sigma,

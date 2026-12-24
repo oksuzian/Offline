@@ -64,7 +64,7 @@ public:
                std::vector<double> const& _constraints, double const& sigma_t, int const& _k,
                const Tracker* _tracker);
   int Factorial(int const& k);
-  void CalculateFullPDF();
+  void CalculateFullPDF(std::vector<double>& table);
   double InterpolatePDF(double const& time_residual, double const& sigma, double const& tau) const;
   void DeleteArrays() const;
   double Min_t;
@@ -72,7 +72,7 @@ public:
   double Max_t, Max_tau, Max_s;
   double delta_T, delta_Tau, delta_S;
   double *pdf_sigmas, *pdf_taus, *pdf_times;
-  double* pdf;
+  double const* pdf; // table shared by all fits of the job
   int k;
   double operator()(const std::vector<double>& x) const;
 };
