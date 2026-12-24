@@ -63,6 +63,7 @@ struct Config
   fhicl::Atom<float> targetBoxYmax{Name("targetBoxYmax"), Comment("Target box y max")};
   fhicl::Atom<float> targetBoxZmin{Name("targetBoxZmin"), Comment("Target box z min")};
   fhicl::Atom<float> targetBoxZmax{Name("targetBoxZmax"), Comment("Target box z max")};
+  fhicl::Atom<float> zAxisAngle{Name("zAxisAngle"), Comment("Angle in degrees from magnetic north (CORSIKA x) to the Mu2e z axis, positive towards west (CORSIKA y)"), 0.};
 };
 
 typedef fhicl::WrappedTable<Config> Parameters;
@@ -254,6 +255,8 @@ namespace mu2e {
       float _targetBoxYmax = 0;
       float _targetBoxZmin = 0;
       float _targetBoxZmax = 0;
+      float _cosZAxis = 1; // cosine and sine of zAxisAngle
+      float _sinZAxis = 0;
 
       std::ifstream *input;
 

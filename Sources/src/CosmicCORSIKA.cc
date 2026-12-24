@@ -23,6 +23,8 @@ namespace mu2e {
         _targetBoxYmax(conf.targetBoxYmax()),  // mm
         _targetBoxZmin(conf.targetBoxZmin()), // mm
         _targetBoxZmax(conf.targetBoxZmax()),  // mm
+        _cosZAxis(cos(conf.zAxisAngle() * CLHEP::degree)),
+        _sinZAxis(sin(conf.zAxisAngle() * CLHEP::degree)),
         _engine(seed),
         // The shower core has to be spread over the full area that the particles are wrapped into
         _randFlatX(_engine, -(_targetBoxXmax-_targetBoxXmin+2*_showerAreaExtension)/2, +(_targetBoxXmax-_targetBoxXmin+2*_showerAreaExtension)/2),
@@ -237,15 +239,21 @@ namespace mu2e {
               }
               n_part++;
               const int pdgId = corsikaToPdgId.at(id);
-              // CORSIKA (x,y,up) -> Mu2e (z,x,y), for the momentum and for the position
-              const float P_x = _buf.fl[iword + i_part + 2] * _GeV2MeV;
+              // CORSIKA (x,y,up) -> Mu2e (z,x,y), for the momentum and for the position,
+              // after a rotation about the vertical axis by zAxisAngle
+              const float P_north = _buf.fl[iword + i_part + 1] * _GeV2MeV;
+              const float P_west = _buf.fl[iword + i_part + 2] * _GeV2MeV;
+              const float P_x = _cosZAxis * P_west - _sinZAxis * P_north;
               const float P_y = -_buf.fl[iword + i_part + 3] * _GeV2MeV;
-              const float P_z = _buf.fl[iword + i_part + 1] * _GeV2MeV;
+              const float P_z = _cosZAxis * P_north + _sinZAxis * P_west;
+
+              const float north = _buf.fl[iword + i_part + 4] * _cm2mm;
+              const float west = _buf.fl[iword + i_part + 5] * _cm2mm;
 
               int boxnox = 0, boxnoz = 0;
 
-              const float x = wrapvarBoxNo(_buf.fl[iword + i_part + 5] * _cm2mm + xOffset, _targetBoxXmin - _showerAreaExtension, _targetBoxXmax + _showerAreaExtension, boxnox);
-              const float z = wrapvarBoxNo(_buf.fl[iword + i_part + 4] * _cm2mm + zOffset, _targetBoxZmin - _showerAreaExtension, _targetBoxZmax + _showerAreaExtension, boxnoz);
+              const float x = wrapvarBoxNo(_cosZAxis * west - _sinZAxis * north + xOffset, _targetBoxXmin - _showerAreaExtension, _targetBoxXmax + _showerAreaExtension, boxnox);
+              const float z = wrapvarBoxNo(_cosZAxis * north + _sinZAxis * west + zOffset, _targetBoxZmin - _showerAreaExtension, _targetBoxZmax + _showerAreaExtension, boxnoz);
               std::pair xz(boxnox, boxnoz);
               const float m = pdt->particle(pdgId).mass(); // to MeV
 
