@@ -28,6 +28,7 @@ void mu2e::PrimaryParticlePrinter::Print(
   // the product tags with all four fields, with underscores
   std::string tag = handle.provenance()->productDescription().branchName();
   tag.pop_back();  // remove trailing dot
+  if (particlesDropped(*handle, tag, os)) return;
   PrintHeader(tag, os);
   Print(*handle);
 }
@@ -38,6 +39,7 @@ void mu2e::PrimaryParticlePrinter::Print(
   // the product tags with all four fields, with underscores
   std::string tag = handle.provenance()->productDescription().branchName();
   tag.pop_back();  // remove trailing dot
+  if (particlesDropped(*handle, tag, os)) return;
   PrintHeader(tag, os);
   Print(*handle);
 }
@@ -53,6 +55,20 @@ void mu2e::PrimaryParticlePrinter::Print(const mu2e::PrimaryParticle& obj,
     auto const& spp = obj.primarySimParticles()[isp];
     if (spp.isAvailable()) sprint_.Print(spp, isp, os);
   }
+}
+
+bool mu2e::PrimaryParticlePrinter::particlesDropped(
+    const mu2e::PrimaryParticle& obj, const std::string& tag,
+    std::ostream& os) {
+  auto const& spps = obj.primarySimParticles();
+  if (spps.empty() || spps.front().isAvailable()) return false;
+  if (dropped_.insert(tag).second) {
+    PrintHeader(tag, os);
+    os << "The SimParticles of this PrimaryParticle are not in the file, "
+          "so it is not printed. This is said only once."
+       << std::endl;
+  }
+  return true;
 }
 
 void mu2e::PrimaryParticlePrinter::PrintHeader(const std::string& tag,
