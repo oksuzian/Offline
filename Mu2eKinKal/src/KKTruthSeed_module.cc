@@ -5,7 +5,7 @@
 // A single module handles every supported fit type (LoopHelix, CentralHelix, KinematicLine): for each
 // reconstructed KalSeed it dispatches on the seed's fit type to a templated worker that rebuilds a
 // parallel track seeded with the true muon state -- sampled from the matched
-// particle's MCTrajectory at each reco-fit-piece location -- constrains it to that truth with
+// particle's MCTrajectory at each reco-fit-piece location inside the tracker -- constrains it to that truth with
 // ParameterHits, and extrapolates it through the public KinKal reconstruction interface using the
 // identical fit/extension/extrapolation configuration as the reco track. Differencing the truth-seeded
 // CRV residual from the reco-seeded one gives the fit's contribution to the residual.
@@ -58,6 +58,7 @@
 // ROOT
 #include "Math/AxisAngle.h"
 // C++
+#include <algorithm>
 #include <iostream>
 #include <map>
 #include <string>
@@ -239,15 +240,25 @@ namespace mu2e {
     int tcharge = static_cast<int>(tpart.charge());
     if(tcharge == 0) return std::nullopt;
 
+    // the truth must not constrain the extrapolation: use only the part of the track between its first and last hit
+    double tfirst = std::numeric_limits<double>::max(), tlast = std::numeric_limits<double>::lowest();
+    for(auto const& tsh : recoseed.hits()){
+      if(tsh.strawHitState() <= WireHitState::inactive) continue;
+      tfirst = std::min(tfirst,static_cast<double>(tsh.particleToca()));
+      tlast = std::max(tlast,static_cast<double>(tsh.particleToca()));
+    }
+
     // Rebuild the truth seed with the SAME piece structure as the fit: one truth piece per fit piece,
-    // anchored at the true muon state at that piece's location. For a helical (field-on) fit this
-    // reproduces the truth |p| (tracker energy loss included) at every surface; for a single-piece line
-    // (field-off) it is just the true tracker state.
+    // anchored at the true muon state at that piece's location. The fit below has no material and no field domains,
+    // so it averages the parameters of these pieces: the result is a single trajectory, the mean true state in the tracker.
     PTRAJ truthpt;
     std::vector<double> truthHitTimes;
     for(auto const& fpieceptr : recotraj.pieces()){
       auto const& fpiece = *fpieceptr;
-      auto const htime = fpiece.range().mid();
+      double const tbegin = std::max(tfirst,fpiece.range().begin());
+      double const tend = std::min(tlast,fpiece.range().end());
+      if(tbegin > tend) continue;
+      auto const htime = 0.5*(tbegin + tend);
       VEC3 tpos, tmom; double ttime = 0.0;
       if(!trueStateAt(mctrajs, tsim._spkey, det, fpiece.position3(htime), mass, tcharge, tpos, tmom, ttime)) continue;
       // the KTRAJ nominal BField: that of the first used fit piece for all pieces of a helix, as parameters given in
@@ -286,7 +297,7 @@ namespace mu2e {
     if(truthHitTimes.empty()) return std::nullopt;
 
     // constrain each truth piece with a ParameterHit at its (in-range) reference time -- the public reco
-    // interface (no fitTraj substitution). Piece midpoints are always in-range, so no time clamping.
+    // interface (no fitTraj substitution). The reference times are always in-range, so no time clamping.
     PARAMHITCOL truthParamHits;
     typename PARAMHIT::PMASK truthMask; truthMask.fill(true);
     auto addTruthHit = [&](double hitTime, double covarianceScale){
@@ -306,7 +317,7 @@ namespace mu2e {
       addTruthHit(truthHitTimes.front() - 0.5*truthHitDt, 2.0);
       addTruthHit(truthHitTimes.front() + 0.5*truthHitDt, 2.0);
     } else {
-      // pin each trajectory piece at its reference-time midpoint.
+      // pin each trajectory piece at its reference time.
       for(auto const hitTime : truthHitTimes) addTruthHit(hitTime, 1.0);
     }
 
