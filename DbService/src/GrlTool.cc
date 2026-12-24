@@ -274,6 +274,7 @@ int GrlTool::words() {
     return 1;
   }
   StringVec lines = DbUtil::splitCsvLines(csv);
+  _words.clear();
   for (auto& line : lines) {
     StringVec words = DbUtil::splitCsv(line);
     _words.emplace_back(words[0], words[1], words[2]);
@@ -300,6 +301,7 @@ int GrlTool::bits(const std::string& name) {
     return 1;
   }
   StringVec lines = DbUtil::splitCsvLines(csv);
+  _bits.clear();
   for (auto& line : lines) {
     StringVec words = DbUtil::splitCsv(line);
 
@@ -339,6 +341,7 @@ int GrlTool::entries(const std::string& name, const DbIoV& iov) {
 
   StringVec lines = DbUtil::splitCsvLines(csv);
 
+  _entries.clear();
   for (auto& line : lines) {
     StringVec words = DbUtil::splitCsv(line);
     // name, iov, value,eid, retired,create_date,create_user
@@ -586,6 +589,8 @@ int GrlTool::lists() {
   if (_verbose > 1) std::cout << csv << std::endl;
 
   StringVec lines = DbUtil::splitCsvLines(csv);
+  _headers.clear();
+  _result.clear();
   for (auto& line : lines) {
     StringVec words = DbUtil::splitCsv(line);
     _headers.emplace_back(words[0], std::stoi(words[1]), std::stoi(words[2]),
