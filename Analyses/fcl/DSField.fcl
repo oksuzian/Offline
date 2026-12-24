@@ -21,11 +21,12 @@ physics : {
       axisTwoMin : 4100
       axisTwoMax : 13500
       mapBinSize : 10.0
-      dumpFile : true
+      dump : true
       detector : true
     }
   }
   e1        : [BFieldPlotter]
   end_paths : [e1]
 }
+services.TFileService.fileName          : "DSField.root"
 services.GeometryService.bFieldFile     : "Offline/Mu2eG4/geom/bfgeom_no_tsu_ps_v01.txt"
