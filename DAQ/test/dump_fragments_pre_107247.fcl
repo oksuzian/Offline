@@ -82,7 +82,6 @@ physics : {
         makeSD: { @table::DAQ.producers.makeSD
             diagLevel     :  0 ## 10
             saveWaveforms :  true
-            geography     : [ @sequence::station_00_geography ]
 
         }
     }
@@ -111,4 +110,4 @@ source.fileNames : [ "aaa.art" ]
 
 physics.producers.makeSD.debugMode       : 1
 physics.producers.makeSD.debugBits       : [ "bit0:1" ]
-physics.producers.makeSD.dtcHeaderPresent: false
+physics.producers.makeSD.missingDTCHeaders: true
