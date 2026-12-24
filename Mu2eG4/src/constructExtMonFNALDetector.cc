@@ -125,7 +125,8 @@ namespace mu2e {
 
     CLHEP::Hep3Vector stackRefPointInMother (extmon->detectorMotherRotationInMu2e().inverse()*(stack.refPointInMu2e() - mother.centerInMu2e()));
     bool stackRotation = config.getBool("extMonFNAL.stackRotation");
-    CLHEP::HepRotation* planeRot = stackRotation ? stackRotationInMother : reg.add(CLHEP::HepRotation(CLHEP::HepRotation::IDENTITY));
+    // finishNesting() uses the backwards interpretation of rotations
+    CLHEP::HepRotation* planeRotInv = stackRotation ? stackRotationInMotherInv : reg.add(CLHEP::HepRotation(CLHEP::HepRotation::IDENTITY));
 
     for(unsigned iplane = 0; iplane < stack.nplanes(); ++iplane) {
       std::vector<double> hs;
@@ -141,7 +142,7 @@ namespace mu2e {
       VolumeInfo vplane = nestBox(osp.str(),
                                   plane.halfSize(),
                                   findMaterialOrThrow("G4_C"),
-                                  planeRot,
+                                  planeRotInv,
                                   stackOffset,
                                   mother,
                                   iplane + stack.planeNumberOffset(),
@@ -324,7 +325,7 @@ namespace mu2e {
 
           const double PlaneToVDGap = config.getDouble("extMonFNAL.detector.vd.Gapz");
 
-          CLHEP::Hep3Vector centerInRoom = stackRefPointInMother + *planeRot
+          CLHEP::Hep3Vector centerInRoom = stackRefPointInMother + planeRotInv->inverse()
             * CLHEP::Hep3Vector(0,
                                 0,
                                 (vdId == entranceVD ?
@@ -343,7 +344,7 @@ namespace mu2e {
           VolumeInfo vdInfo = nestBox(VirtualDetector::volumeName(vdId),
                                       hlen,
                                       vacuumMaterial,
-                                      planeRot,
+                                      planeRotInv,
                                       centerInRoom,
                                       mother,
                                       vdId,
@@ -412,14 +413,15 @@ namespace mu2e {
 
       if(stackRotation)
      {
-        soffset = (*stackRotationInMother).inverse() * CLHEP::Hep3Vector(
+        soffset = *stackRotationInMother * CLHEP::Hep3Vector(
                                   stack.planes()[iplane].module_xoffset()[imodule],
                                   stack.planes()[iplane].module_yoffset()[imodule],
                                   stack.planes()[iplane].module_zoffset()[imodule]*(module.chipHalfSize()[2]*2 + stack.planes()[iplane].halfSize()[2]+ module.sensorHalfSize()[2])
                                 );
         soffset += offset;
 
-        mRot = reg.add(*mRotInPlane * *stackRotationInMother);
+        // finishNesting() uses the backwards interpretation of rotations
+        mRot = reg.add(*mRotInPlane * *stackRotationInMotherInv);
      }
 
       else
@@ -459,21 +461,21 @@ namespace mu2e {
 
       if(stackRotation)
      {
-      coffset0 = (*stackRotationInMother).inverse() * CLHEP::Hep3Vector(
+      coffset0 = *stackRotationInMother * CLHEP::Hep3Vector(
                                     stack.planes()[iplane].module_xoffset()[imodule] + module.chipHalfSize()[0] + module.chipGapX()/2,
                                     stack.planes()[iplane].module_yoffset()[imodule] + ((stack.planes()[iplane].module_rotation()[imodule] == 0 ? 1 : -1)*module.chipOffsetY()),
                                     stack.planes()[iplane].module_zoffset()[imodule]*(module.chipHalfSize()[2] + stack.planes()[iplane].halfSize()[2])
                                   );
       coffset0 += offset;
 
-      coffset1 = (*stackRotationInMother).inverse() * CLHEP::Hep3Vector(
+      coffset1 = *stackRotationInMother * CLHEP::Hep3Vector(
                                     stack.planes()[iplane].module_xoffset()[imodule] - module.chipHalfSize()[0] - module.chipGapX()/2,
                                     stack.planes()[iplane].module_yoffset()[imodule] + ((stack.planes()[iplane].module_rotation()[imodule] == 0 ? 1 : -1)*module.chipOffsetY()),
                                     stack.planes()[iplane].module_zoffset()[imodule]*(module.chipHalfSize()[2] + stack.planes()[iplane].halfSize()[2])
                                   );
       coffset1 += offset;
 
-      pRot = reg.add(*stackRotationInMother);
+      pRot = stackRotationInMotherInv;
      }
 
       else
@@ -582,7 +584,8 @@ namespace mu2e {
     }
 
     bool stackRotation = config.getBool("extMonFNAL.stackRotation");
-    CLHEP::HepRotation *pRot = stackRotation ? stackRotationInMother : reg.add(CLHEP::HepRotation::IDENTITY);
+    // finishNesting() uses the backwards interpretation of rotations
+    CLHEP::HepRotation *pRotInv = stackRotation ? stackRotationInMotherInv : reg.add(CLHEP::HepRotation::IDENTITY);
 
     for(int i = j; i < scintNum; i++) {
 
@@ -595,13 +598,13 @@ namespace mu2e {
 
       CLHEP::Hep3Vector offset (stack.plane_xoffset()[iplane], stack.plane_yoffset()[iplane], stack.plane_zoffset()[iplane]);
       CLHEP::Hep3Vector stackOffset = stackRefPointInMother + *stackRotationInMother * offset;
-      CLHEP::Hep3Vector scintCenter = stackOffset + CLHEP::Hep3Vector(0, 0, dir * scintOffset);
+      CLHEP::Hep3Vector scintCenter = stackOffset + pRotInv->inverse() * CLHEP::Hep3Vector(0, 0, dir * scintOffset);
       int counter = dir  == 1 ? i : 8 - i;
 
       VolumeInfo scintillator = nestBox(osp.str()+std::to_string(counter),
                                         hs,
                                         findMaterialOrThrow("Scintillator"),
-                                        pRot,
+                                        pRotInv,
                                         scintCenter,
                                         mother,
                                         counter,
