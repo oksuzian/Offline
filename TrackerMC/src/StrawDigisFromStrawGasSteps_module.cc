@@ -233,7 +233,7 @@ namespace mu2e {
         //  helper functions
         void fillClusterMap(StrawPhysics const& strawphys,
             StrawElectronics const& strawele,
-            art::Event const& event, StrawClusterMap & hmap);
+            art::Event const& event, art::EventID const& conditions_id, StrawClusterMap & hmap);
         void addStep(StrawPhysics const& strawphys,
             StrawElectronics const& strawele,
             Straw const& straw,
@@ -490,6 +490,7 @@ namespace mu2e {
       // update conditions caches, etc
       StrawPhysics const& strawphys = _strawphys_h.get(proditions_key);
       StrawElectronics const& strawele = _strawele_h.get(proditions_key);
+      // the alignment is that of the simulated run, which the reconstruction of the output also uses
       _tracker = _alignedTrackerSim_h.getPtr(event.id()).get();
       _mbtime = GlobalConstantsHandle<PhysicsParams>()->getNominalDRPeriod();
       art::Handle<EventWindowMarker> ewMarkerHandle;
@@ -526,7 +527,7 @@ namespace mu2e {
       // this is a map from straw ids to a list of all clusters on that straw from this event
       StrawClusterMap hmap;
       // fill this from the event
-      fillClusterMap(strawphys,strawele,event,hmap);
+      fillClusterMap(strawphys,strawele,event,proditions_key,hmap);
       // add noise clusts
       if(_addNoise)addNoise(hmap);
       // loop over the clust sequences (i.e. loop over straws, and for each get their list of clusters)
@@ -594,11 +595,11 @@ namespace mu2e {
 
     void StrawDigisFromStrawGasSteps::fillClusterMap(StrawPhysics const& strawphys,
         StrawElectronics const& strawele,
-        art::Event const& event, StrawClusterMap & hmap){
+        art::Event const& event, art::EventID const& conditions_id, StrawClusterMap & hmap){
 // get status if needed
       std::shared_ptr<const TrackerStatus> trackerStatus;
       if(_usestatus) {
-        trackerStatus = _trackerStatus_h.getPtr(event.id());
+        trackerStatus = _trackerStatus_h.getPtr(conditions_id);
       }
       // Get all of the tracker StrawGasStep collections from the event:
       typedef vector< art::Handle<StrawGasStepCollection> > HandleVector;
