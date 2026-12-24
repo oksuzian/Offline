@@ -506,12 +506,12 @@ double GaussianDriftFit::DOCAresidualError(ComboHit const& sh, const std::vector
   double y1 = s1.y();
   double z1 = s1.z();
 
-  double da0 = (-(b1 * y1) + z1) /
+  double da0 = (-(b1 * y1) - z1) /
                sqrt(pow(x1 + a1 * y1, 2) + pow(-b1 * y1 - z1, 2) + pow(b1 * x1 - a1 * z1, 2));
   double db0 = (a1 * y1 + x1) /
                sqrt(pow(x1 + a1 * y1, 2) + pow(-b1 * y1 - z1, 2) + pow(b1 * x1 - a1 * z1, 2));
   double da1 =
-      -(((x1 + a1 * y1) * (b0 - z0) + (a0 - x0) * (-(b1 * y1) + z1) - y0 * (b1 * x1 - a1 * z1)) *
+      -(((x1 + a1 * y1) * (b0 - z0) + (a0 - x0) * (-(b1 * y1) - z1) - y0 * (b1 * x1 - a1 * z1)) *
         (2 * y1 * (x1 + a1 * y1) - 2 * z1 * (b1 * x1 - a1 * z1))) /
           (2 * pow(pow(x1 + a1 * y1, 2) + pow(-(b1 * y1) - z1, 2) + pow(b1 * x1 - a1 * z1, 2),
                    3 / 2.)) +
@@ -519,14 +519,17 @@ double GaussianDriftFit::DOCAresidualError(ComboHit const& sh, const std::vector
           sqrt(pow(x1 + a1 * y1, 2) + pow(-(b1 * y1) - z1, 2) + pow(b1 * x1 - a1 * z1, 2));
   double db1 =
       -((-2 * y1 * (-(b1 * y1) - z1) + 2 * x1 * (b1 * x1 - a1 * z1)) *
-        ((x1 + a1 * y1) * (b0 - z0) + (a0 - x0) * (-(b1 * y1) + z1) - y0 * (b1 * x1 - a1 * z1))) /
+        ((x1 + a1 * y1) * (b0 - z0) + (a0 - x0) * (-(b1 * y1) - z1) - y0 * (b1 * x1 - a1 * z1))) /
           (2 * pow(pow(x1 + a1 * y1, 2) + pow(-(b1 * y1) - z1, 2) + pow(b1 * x1 - a1 * z1, 2),
                    3 / 2.)) +
       (-(x1 * y0) - (a0 - x0) * y1) /
           sqrt(pow(x1 + a1 * y1, 2) + pow(-(b1 * y1) - z1, 2) + pow(b1 * x1 - a1 * z1, 2));
   double dt0 = srep.driftInstantSpeed(sh.strawId(), pca.dca(), 0);
 
-  std::vector<double> dx = {da0, db0, da1, db1, dt0};
+  // the four derivatives above are of the signed distance, the residual uses the unsigned one
+  double sign = -1 * HitAmbiguity(sh, x);
+
+  std::vector<double> dx = {sign * da0, sign * db0, sign * da1, sign * db1, dt0};
   std::vector<double> temp(5, 0);
   for (size_t i = 0; i < 5; i++) {
     for (size_t j = 0; j < 5; j++) {
