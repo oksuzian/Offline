@@ -312,6 +312,13 @@ namespace mu2e {
         Prediction->fPhi = phi(Station);
         Prediction->fErr = 0.2;
       }
+      else if (fNStationsWithHits == 1) {
+//-----------------------------------------------------------------------------
+// just one station, moving downstream - the opposite of the upstream case
+//-----------------------------------------------------------------------------
+        Prediction->fPhi = fPhi[fFirstStation]-0.15;
+        Prediction->fErr = 0.65;
+      }
       else {
 //-----------------------------------------------------------------------------
 // if a proton candidate has enough hits, one could use a parabola **FIXME**
