@@ -50,7 +50,7 @@ struct Config
   fhicl::Atom<std::string> module_type{Name("module_type"), Comment("Art module type"), ""};
   fhicl::Atom<bool> projectToTargetBox{Name("projectToTargetBox"), Comment("Store only events that cross the target box"), false};
   fhicl::Atom<float> showerAreaExtension{Name("showerAreaExtension"), Comment("Extension of the generation box on the xz plane")};
-  fhicl::Atom<float> tOffset{Name("tOffset"), Comment("Time offset"), 0};
+  fhicl::Atom<float> tOffset{Name("tOffset"), Comment("Time offset (ns)"), 0};
   fhicl::Atom<float> fluxConstant{Name("fluxConstant"), Comment("Primary cosmic nucleon flux constant")};
   fhicl::Atom<float> targetBoxXmin{Name("targetBoxXmin"), Comment("Target box x min")};
   fhicl::Atom<float> targetBoxXmax{Name("targetBoxXmax"), Comment("Target box x max")};
@@ -230,13 +230,12 @@ namespace mu2e {
 
       static constexpr float _GeV2MeV = CLHEP::GeV / CLHEP::MeV;
       static constexpr float _cm2mm = CLHEP::cm / CLHEP::mm;
-      static constexpr float _ns2s = CLHEP::ns / CLHEP::s;
       static constexpr unsigned _fbsize_words = 5733 + 2; ///< CORSIKA fixed block size plus possible g77 padding per footnote 105
                                                           ///< in the User Guide https://web.ikp.kit.edu/corsika/usersguide/usersguide.pdf
 
       CLHEP::Hep3Vector _cosmicReferencePointInMu2e;
       float _fluxConstant = 1.8e4; ///< Primary nucleon intensity for cosmic rays, as quoted in the PDG. Used for cosmic live-time calculation
-      float _tOffset = 0; ///< Time offset of sample, defaults to zero (no offset) [s]
+      float _tOffset = 0; ///< Time offset of sample, defaults to zero (no offset) [ns]
       bool _projectToTargetBox = false;
       float _showerAreaExtension = 0; ///< Extend distribution of corsika particles in x,z by this much (e.g. 1000 will extend 10 m in -x, +x, -z, and +z) [mm]
 

@@ -215,7 +215,7 @@ namespace mu2e {
               const Hep3Vector position(x, _targetBoxYmax, z);
               const HepLorentzVector mom4(P_x, P_y, P_z, energy);
 
-              const float particleTime = _buf.fl[iword + i_part + 6] * _ns2s;
+              const float particleTime = _buf.fl[iword + i_part + 6]; // ns
               GenParticle part(static_cast<PDGCode::type>(pdgId),
                     GenId::cosmicCORSIKA, position, mom4,
                     particleTime);
