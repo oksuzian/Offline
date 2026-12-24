@@ -55,6 +55,8 @@
 #include "Offline/Mu2eKinKal/inc/KKCaloHit.hh"
 #include "Offline/Mu2eKinKal/inc/KKBField.hh"
 #include "Offline/Mu2eKinKal/inc/KKExtrap.hh"
+// ROOT
+#include "Math/AxisAngle.h"
 // C++
 #include <iostream>
 #include <map>
@@ -105,7 +107,7 @@ namespace mu2e {
       // NB: do NOT dereference the trajectory's SimParticle Ptr -- cosmic resampling/mixing leaves it
       // dangling (ProductNotFound); its key and the trajectory POINTS (pos/time/KE) are valid.
       bool trueStateAt(MCTrajectoryCollection const& mctrajs, cet::map_vector_key spkey, DetectorSystem const& det,
-                       VEC3 const& at, double mass, VEC3& tpos, VEC3& tmom, double& ttime) const;
+                       VEC3 const& at, double mass, int charge, VEC3& tpos, VEC3& tmom, double& ttime) const;
 
       // templated worker: build the truth-seeded track for one reco KalSeed of type KTRAJ (extrapolating
       // it if configured), returning its truth KalSeed (or nullopt if it can't be built / the fit is unusable).
@@ -167,7 +169,7 @@ namespace mu2e {
   }
 
   bool KKTruthSeed::trueStateAt(MCTrajectoryCollection const& mctrajs, cet::map_vector_key spkey, DetectorSystem const& det,
-      VEC3 const& at, double mass, VEC3& tpos, VEC3& tmom, double& ttime) const {
+      VEC3 const& at, double mass, int charge, VEC3& tpos, VEC3& tmom, double& ttime) const {
     double bestd2 = std::numeric_limits<double>::max(); bool found = false;
     for(auto const& tjpair : mctrajs){
       if(tjpair.first.key() != spkey.asUint()) continue;
@@ -189,6 +191,12 @@ namespace mu2e {
         // a particle at rest (e.g. the end point of a stopped muon) has no direction of motion to seed a track with
         if(!(ke > 0.0)) continue;
         double pmag = std::sqrt(ke*ke + 2.0*ke*mass); // |p| from kinetic energy
+        // the chord between 2 points is parallel to the momentum halfway between them: undo half of the bend in the field
+        if(kkbf_->usable(pd)){
+          auto bfield = kkbf_->fieldVect(pd);
+          double halfbend = 0.5*KinKal::BFieldMap::cbar()*charge*bfield.R()*dn/pmag;
+          dir = ROOT::Math::AxisAngle(bfield, (j > i) ? halfbend : -halfbend)*dir;
+        }
         bestd2 = d2; found = true; tpos = pd; tmom = pmag*dir; ttime = pts[i].t();
       }
     }
@@ -241,7 +249,7 @@ namespace mu2e {
       auto const& fpiece = *fpieceptr;
       auto const htime = fpiece.range().mid();
       VEC3 tpos, tmom; double ttime = 0.0;
-      if(!trueStateAt(mctrajs, tsim._spkey, det, fpiece.position3(htime), mass, tpos, tmom, ttime)) continue;
+      if(!trueStateAt(mctrajs, tsim._spkey, det, fpiece.position3(htime), mass, tcharge, tpos, tmom, ttime)) continue;
       // the KTRAJ nominal BField: that of the first used fit piece for all pieces of a helix, as parameters given in
       // different fields can't be averaged
       VEC3 const bnom = truthHitTimes.empty() ? fpiece.bnom() : truthpt.front().bnom();
