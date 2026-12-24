@@ -87,6 +87,9 @@ int OpenTool::commit(const std::string& filename, const DbIoV& iov,
     return rc;
   }
 
+  // the list read before does not have the new interval
+  _iovs.clear();
+
   return rc;
 }
 
@@ -159,6 +162,7 @@ int OpenTool::readIoVs(const std::string& name) {
     std::cout << "ERROR - OpenIoV query failed\n";
     return 1;
   }
+  _iovs.clear();
   _iovs.fill(csv);
   _iovname = name;
   if (_verbose > 0) {
