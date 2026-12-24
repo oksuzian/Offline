@@ -64,6 +64,7 @@ physics : {
     checkhits:
     {
       module_type            : Mu2eG4StudyReadBack
+      SelectEvents           : [ p1 ]  // only the events accepted by g4consistent
       generatorModuleLabel   : generate
       g4ModuleLabel          : g4run
       physVolInfoInput       : g4run
@@ -88,6 +89,7 @@ outputs:  {
 
   outfile : {
     module_type   :   RootOutput
+    SelectEvents  :   [ p1 ]
     fileName      :   "nts.owner.g4studyBox.version.sequencer.root"
   }
 
