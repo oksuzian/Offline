@@ -1644,16 +1644,14 @@ namespace mu2e {
               if (ipa_version > 2) {
                 //correct z offset bug that cos should be sin, since angle from verticle, theta = 0 --> 0 offset (angles are 45 degrees so not noticed)
                 extraZOffset.setZ(supportWire.halfLength() * std::sin(wireRotation*CLHEP::deg));
-                //correct using 90 instead of 90*CLHEP::deg
-                extraROffset.setX(std::cos(wirePhi)
-                                  * supportWire.halfLength()*(std::cos((90.-wireRotation)*CLHEP::deg))*std::tan(wireRotation*CLHEP::deg));
-                extraROffset.setY(std::sin(wirePhi)
-                                  * supportWire.halfLength()*(std::cos((90.-wireRotation)*CLHEP::deg))*std::tan(wireRotation*CLHEP::deg));
+                // the wire starts on the absorber: its center is halfLength*cos(angle from the vertical) above the surface
+                const double radialShift = supportWire.halfLength() * (1. - std::cos(wireRotation*CLHEP::deg));
+                extraROffset.set(std::cos(wirePhi)*radialShift, std::sin(wirePhi)*radialShift, 0.);
               }
               if (ipa_version == 2)
                 additionalOffset -= 0.90*extraROffset;
               else
-                additionalOffset -= 0.99*extraROffset;
+                additionalOffset -= extraROffset;
 
               if (supportWire.originInMu2e().z() > pabs->part(0).center().z()) { // if the wires are further away from the target...
                 // ...we need to rotate them again
