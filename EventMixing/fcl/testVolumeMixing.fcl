@@ -32,7 +32,6 @@ physics : {
 
          ]
          mu2e: {
-            nSecondaries: 3
             products: {
                volumeInfoMixer: {
                   srInput: "compressPVmuonBeam" // "g4run"

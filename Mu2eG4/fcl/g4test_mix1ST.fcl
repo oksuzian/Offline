@@ -22,7 +22,6 @@ physics : {
          module_type: ResamplingMixer
          fileNames: [ "sim.owner.g4test_stage0.ver.seq.art"]
          mu2e: {
-            nSecondaries: 1
             products: {
                genParticleMixer: { mixingMap: [ [ "generate", "" ] ] }
                simParticleMixer: { mixingMap: [ [ "g4run", "" ] ] }
