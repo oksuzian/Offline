@@ -6,6 +6,7 @@
 #include "Offline/Mu2eKinKal/inc/WireHitState.hh"
 #include "Offline/GlobalConstantsService/inc/GlobalConstantsHandle.hh"
 #include "Offline/GlobalConstantsService/inc/ParticleDataList.hh"
+#include <algorithm>
 #include <cmath>
 
 namespace mu2e {
@@ -309,11 +310,14 @@ namespace mu2e {
   }
 
   double ValKalSeed::mcTrkP(art::Event const& event, VirtualDetectorId const& vdid,double& p_pri) {
-    // first, find the SimParticle associated
+    // first, find the SimParticle associated. A PrimaryParticle can be empty (no primary),
+    // or can point to SimParticles that were not written to the file
     std::vector<art::Handle<PrimaryParticle>> ppv = event.getMany<PrimaryParticle>();
-    if(ppv.size()>0){
-      auto const& pp = *ppv[0];
-      auto psimp = pp.primarySimParticles()[0];
+    auto ipp = std::find_if(ppv.begin(),ppv.end(),[](auto const& pph) {
+        auto const& psims = pph->primarySimParticles();
+        return !psims.empty() && psims.front().isAvailable(); });
+    if(ipp != ppv.end()){
+      auto psimp = (*ipp)->primarySimParticles().front();
       p_pri = psimp->startMomXYZT().Vect().R();
       // find first KalSeedMC associated with MC primary.
       // This isnt horribly efficient and can fail when there are multiple fits of the
