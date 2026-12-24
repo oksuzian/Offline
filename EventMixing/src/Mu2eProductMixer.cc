@@ -658,11 +658,12 @@ namespace mu2e {
     std::vector<CrvDigiMCCollection::size_type> cdmcOffsets;
     art::flattenCollections(in, out, cdmcOffsets);
 
-    // update internal art::Ptr<CrvStep>s
+    // update internal art::Ptr<SimParticle>s and art::Ptr<CrvStep>s
     for (CrvDigiMCCollection::size_type i=0; i < out.size(); ++i) {
       auto& cdmc = out[i];
       auto ie = getInputEventIndex(i, cdmcOffsets);
       auto csOffset = csOffsets_[ie];
+      cdmc.setSimParticle(remap(cdmc.GetSimParticle(), simOffsets_[ie]));
 
       auto& steps = cdmc.GetCrvSteps();
       for(size_t j=0; j<steps.size(); ++j) steps[j] = remap(steps[j], csOffset);
