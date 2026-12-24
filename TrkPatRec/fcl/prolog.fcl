@@ -24,7 +24,7 @@ TrkPatRec : { @table::TrkPatRec
       ComboHitCollection     : "flagPH"
       CaloClusterCollection  : "CaloClusterMaker"
       ClusterMVA             : { MVAWeights : "Offline/TrkPatRec/data/TimeCluster.weights.xml" }
-      ClusterCaloMVA         : { MVAWeights : "Offline/TrkPatRec/data/TimeClusterCalo.weights.xml" }
+      ClusterCaloMVA         : { MVAWeights : "Offline/TrkPatRec/data/TimeCluster.weights.xml" }
       HitSelectionBits       : ["EnergySelection","TimeSelection","RadiusSelection"]
       HitBackgroundBits      : [ @sequence::TrkPatRec.PatRecBackground ]
       UseCaloCluster : true
