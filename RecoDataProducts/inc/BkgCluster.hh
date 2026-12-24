@@ -59,7 +59,7 @@ namespace mu2e
        std::vector<XYZVectorF>    _hitpositions;
        BkgClusterFlag           _flag = BkgClusterFlag(BkgClusterFlag::update);
        float                    _kerasQ = -0.5; //result of keras result for the cluster
-       distMethod               _distMethod;//which distMethod used to create the cluster
+       distMethod               _distMethod = spatial;//which distMethod used to create the cluster
    };
 
    typedef std::vector<mu2e::BkgCluster> BkgClusterCollection;
