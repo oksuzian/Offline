@@ -280,11 +280,9 @@ namespace mu2e
            cosmictrack->SetFitParams(FitParams);
 
            //Step 12: Update Chi2:
-           if(_debug > 0){
-                      cosmictrack->Diag.FinalChiTot = (S_niteration.GetTotalChi2()/abs(DOF));
-                   cosmictrack->Diag.FinalChiY = S_niteration.GetChi2Y()/abs(DOF);
-                   cosmictrack->Diag.FinalChiX = S_niteration.GetChi2X()/abs(DOF);
-           }
+           cosmictrack->Diag.FinalChiTot = (S_niteration.GetTotalChi2()/abs(DOF));
+           cosmictrack->Diag.FinalChiY = S_niteration.GetChi2Y()/abs(DOF);
+           cosmictrack->Diag.FinalChiX = S_niteration.GetChi2X()/abs(DOF);
 
            if(abs((a0) - (InitParams.A0)) > _max_position_deviation or abs((b0) - (InitParams.B0)) > _max_position_deviation){continue;}
 
@@ -304,12 +302,9 @@ namespace mu2e
                       BestTrack->SetFitEquation(EndTrack);
 
                    //Step 14: Save this Chi2:
-                if(_debug > 0){
-                        BestTrack->Diag.FinalChiTot = (S_niteration.GetTotalChi2()/abs(DOF));
-                           BestTrack->Diag.FinalChiY = S_niteration.GetChi2Y()/abs(DOF);
-                        BestTrack->Diag.FinalChiX = S_niteration.GetChi2X()/abs(DOF);
-
-                }
+                BestTrack->Diag.FinalChiTot = (S_niteration.GetTotalChi2()/abs(DOF));
+                BestTrack->Diag.FinalChiY = S_niteration.GetChi2Y()/abs(DOF);
+                BestTrack->Diag.FinalChiX = S_niteration.GetChi2X()/abs(DOF);
                 chi2_best_track = updated_chi2;
                 cosmictrack=BestTrack;
               }
@@ -327,7 +322,7 @@ namespace mu2e
 
    }
    cosmictrack=BestTrack;
-   if(cosmictrack->converged and  _diag > 0){
+   if(cosmictrack->converged){
          for (size_t f5=0; f5<nHits; ++f5){
                      hitP2 = &combohits[f5];
                 if (((!use_hit(*hitP2) ) && (hitP2->nStrawHits() < _minnsh) )) continue;
