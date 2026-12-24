@@ -115,7 +115,7 @@ namespace mu2e {
     auto const& ptable = GlobalConstantsHandle<ParticleDataList>();
     // increment this by 1 any time the defnitions of the histograms or the
     // histogram contents change, and will not match previous versions
-    _hVer->Fill(17.0);
+    _hVer->Fill(18.0);
 
     _hN->Fill(coll.size());
     for (auto const& ks : coll) {
@@ -327,9 +327,11 @@ namespace mu2e {
         for(auto const& ksmc : *ksmch) {
           for(auto const& spp : ksmc.simParticles()){
             if(spp._spkey == psimp->id()){
-              // find the correct VDStep
+              // find the correct VDStep. Several virtual detectors can cover one surface:
+              // TT_Mid is only the outer ring of the middle plane, TT_MidInner is the rest
               for(auto const& vdstep : ksmc.vdSteps()){
-                if(vdstep._vdid == vdid){
+                auto ivd = _vdmap.find(vdstep._vdid);
+                if(ivd != _vdmap.end() && ivd->second == _vdmap.at(vdid)){
                   return vdstep._mom.R();
                 }
               }
