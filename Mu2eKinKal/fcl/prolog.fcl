@@ -393,6 +393,13 @@ Mu2eKinKal : {
     SeedFlags : [ "HelixOK" ]
   }
 
+  # helices that share most of their hits: fit the next one only if the fits before were not good, and save one fit
+  ALTHELICES : {
+    MaxHitOverlapFraction : 0.5
+    MinFitConsistency : 1e-3
+    MinActiveHits : 20
+  }
+
   LHDRIFTXTRAP : {
     IntersectionTolerance : 0.1
     MaxDt : 200.0 # (ns)
@@ -710,15 +717,27 @@ Mu2eKinKal : {
     # seed fits: these don't use drift information or BField corrections
     KLSeedFit: @local::Mu2eKinKal.KLSeedFit
     KKCHSeedFitmu: @local::Mu2eKinKal.CHSeedFit
-    KKDeSeedFit: @local::Mu2eKinKal.LHSeedFit
-    KKDmuSeedFit: @local::Mu2eKinKal.LHSeedFit
+    KKDeSeedFit: {
+      @table::Mu2eKinKal.LHSeedFit
+      AlternateHelices : @local::Mu2eKinKal.ALTHELICES
+    }
+    KKDmuSeedFit: {
+      @table::Mu2eKinKal.LHSeedFit
+      AlternateHelices : @local::Mu2eKinKal.ALTHELICES
+    }
     KKUeSeedFit: @local::Mu2eKinKal.LHSeedFit
     KKUmuSeedFit: @local::Mu2eKinKal.LHSeedFit
     # drift fits: these depend on particle type and direction
     KKLine: @local::Mu2eKinKal.KLDriftFit
     KKCHmu: @local::Mu2eKinKal.CHDriftFit
-    KKDe: @local::Mu2eKinKal.LHDriftFit
-    KKDmu: @local::Mu2eKinKal.LHDriftFit
+    KKDe: {
+      @table::Mu2eKinKal.LHDriftFit
+      AlternateHelices : @local::Mu2eKinKal.ALTHELICES
+    }
+    KKDmu: {
+      @table::Mu2eKinKal.LHDriftFit
+      AlternateHelices : @local::Mu2eKinKal.ALTHELICES
+    }
     KKUe: @local::Mu2eKinKal.LHDriftFit
     KKUmu: @local::Mu2eKinKal.LHDriftFit
   }

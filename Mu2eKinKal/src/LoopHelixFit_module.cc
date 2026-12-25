@@ -125,6 +125,11 @@ namespace mu2e {
   struct HelixMaskConfig {
     fhicl::OptionalAtom<float> minHelixP{ Name("MinHelixMom"), Comment("Minimum Momentum of a helix for a track to be fit.")};
   };
+  struct AlternateHelixConfig {
+    fhicl::Atom<double> maxOverlap { Name("MaxHitOverlapFraction"), Comment("Helices sharing more than this fraction of their straw hits are alternatives for the same particle: the next one is only fit if the fits before were not good, and only one is saved")};
+    fhicl::Atom<double> minFitCon { Name("MinFitConsistency"), Comment("Minimum consistency of a good fit")};
+    fhicl::Atom<unsigned> minNActive { Name("MinActiveHits"), Comment("Minimum number of active straw hits of a good fit")};
+  };
   struct LoopHelixFitConfig {
     fhicl::Table<KKLHModuleConfig> modSettings { Name("ModuleSettings") };
     fhicl::Table<KKFitConfig> kkfitSettings { Name("KKFitSettings") };
@@ -139,6 +144,7 @@ namespace mu2e {
     fhicl::OptionalAtom<std::string> fitDirection { Name("FitDirection"), Comment("Particle direction to fit, either \"upstream\" or \"downstream\"")};
     fhicl::Atom<bool> pdgCharge { Name("UsePDGCharge"), Comment("Use particle charge from fitParticle")};
     fhicl::OptionalTable<HelixMaskConfig> HelixMask { Name("HelixMask"), Comment("Selections applied to input helices")};
+    fhicl::OptionalTable<AlternateHelixConfig> alternateHelices { Name("AlternateHelices"), Comment("If present, only save one fit of overlapping helices. The input must be sorted, best helix first")};
   };
 
   class LoopHelixFit : public art::EDProducer {
@@ -154,6 +160,7 @@ namespace mu2e {
       KTRAJ makeSeedTraj(HelixSeed const& hseed,TimeRange const& trange,VEC3 const& bnom, int charge) const;
       bool goodFit(KKTRK const& ktrk,KTRAJ const& seed) const;
       bool goodHelix(HelixSeed const& hseed) const;
+      bool goodAlternate(KKTRK const& ktrk) const;
       std::vector<TrkFitDirection::FitDirection> chooseHelixDir(HelixSeed const& hseed) const;
       std::unique_ptr<KKTRK> fitTrack(art::Event& event, HelixSeed const& hseed, const TrkFitDirection fdir, const PDGCode::type fitpart);
       void print_track_info(const KalSeed& kkseed, const KKTRK& ktrk) const;
@@ -185,6 +192,20 @@ namespace mu2e {
       std::unique_ptr<KKExtrap> extrap_; // extrapolation helper
       std::unique_ptr<KKSTTransit> sttransit_; // ST material transit helper
       bool fixedfield_; // special case usage for seed fits, if no BField corrections are needed
+      // fits of 1 helix
+      struct HelixFit {
+        HPtr helix_;
+        StrawHitIndexCollection hits_; // hits of the helix, only filled when testing for alternate helices
+        bool ambdir_ = false; // both fit directions were tried
+        bool good_ = false;
+        std::vector<std::pair<TrkFitDirection::FitDirection,std::unique_ptr<KKTRK>>> ktrks_;
+      };
+      // settings for alternate helices
+      bool alternates_ = false;
+      double maxOverlap_ = 0.0;
+      double minFitCon_ = 0.0;
+      unsigned minNActive_ = 0;
+      int nAlternate_ = 0;
       //Helix Mask params
       float minHelixP_ = -1.;
       int nSeen_ = 0;
@@ -263,6 +284,12 @@ namespace mu2e {
       if (settings().HelixMask()){
         if (settings().HelixMask()->minHelixP())
         {minHelixP_ = settings().HelixMask()->minHelixP().value();}
+      }
+      if(settings().alternateHelices()){
+        alternates_ = true;
+        maxOverlap_ = settings().alternateHelices()->maxOverlap();
+        minFitCon_ = settings().alternateHelices()->minFitCon();
+        minNActive_ = settings().alternateHelices()->minNActive();
       }
     }
 
@@ -416,6 +443,7 @@ namespace mu2e {
     }
     // find the helix seed collections
     unsigned nseed(0);
+    std::vector<HelixFit> hfits;
     for (auto const& hseedtag : hseedCols_) {
       auto const& hseedcol_h = event.getValidHandle<HelixSeedCollection>(hseedtag);
       auto const& hseedcol = *hseedcol_h;
@@ -430,45 +458,74 @@ namespace mu2e {
           ++nSkipped_;
           continue; //bad helix, no fits to perform
         }
+        HelixFit hfit;
+        hfit.helix_ = HPtr(hseedcol_h,iseed);
+        auto isAlternate = [this,&hfit](HelixFit const& other) { return TrkUtilities::overlap(hfit.hits_,other.hits_) > maxOverlap_; };
+        if(alternates_) {
+          for(size_t ihit=0; ihit < hseed.hits().size(); ++ihit) {
+            if(!hseed.hits()[ihit].flag().hasAnyProperty(StrawHitFlag::outlier)) hseed.hits().fillStrawHitIndices(ihit,hfit.hits_);
+          }
+          if(std::any_of(hfits.begin(),hfits.end(),[&isAlternate](HelixFit const& other) { return other.good_ && isAlternate(other); })) {
+            ++nAlternate_;
+            continue; // this particle already has a good fit
+          }
+        }
         ++nFit_;
         const unsigned dirs_size = helix_dirs.size();
-        const bool undefined_dir = dirs_size > 1; //fitting multiple hypotheses to determine the best fit
-        if(undefined_dir) ++nAmbiguous_;
+        hfit.ambdir_ = dirs_size > 1; //fitting multiple hypotheses to determine the best fit
+        if(hfit.ambdir_) ++nAmbiguous_;
         // fit each track hypothesis
         for(auto helix_dir : helix_dirs) {
           auto ktrk = fitTrack(event, hseed,  TrkFitDirection(helix_dir), fpart_);
           if(!ktrk) continue; //ensure that the track exists
-          if(muconfig_.schedule().size() > 0)kkfit_.metaUnbiasStrawHits(muconfig_,*ktrk);
-          // extrapolate as required
-          if(extrap_)extrap_->extrapolate(*ktrk);
-          if(print_>1) ktrk->printFit(std::cout,print_-1);
-          // save the fit result
-          auto hptr = HPtr(hseedcol_h,iseed);
-          TrkFitFlag fitflag(hptr->status());
-          fitflag.merge(fitflag_);
-          if(undefined_dir) fitflag.merge(TrkFitFlag::AmbFitDir);
-          // sample the fit as requested
-          kkfit_.sampleFit(*ktrk);
-          // convert to seed output format
-          auto kkseed = kkfit_.createSeed(*ktrk,fitflag,*calo_h,*nominalTracker_h,*trackerstatus);
-          if(print_>0) print_track_info(kkseed, *ktrk);
-          kkseedcol->push_back(kkseed);
-          // fill assns with the helix seed
-          auto kseedptr = art::Ptr<KalSeed>(KalSeedCollectionPID,kkseedcol->size()-1,KalSeedCollectionGetter);
-          kkseedassns->addSingle(kseedptr,hptr);
-          // estimate the ST material transited by the fit and its extrapolation
-          if(sttransit_){
-            sttcol->push_back(sttransit_->STTransit(ktrk->fitTraj()));
-            sttassns->addSingle(kseedptr,art::Ptr<TrkMaterialTransit>(sttPID,sttcol->size()-1,sttGetter));
-          }
-          // save (unpersistable) KKTrk in the event
-          ktrkcol->push_back(ktrk.release());
-          //increment the counts
-          if(helix_dir == TrkFitDirection::FitDirection::downstream) ++nDownstream_;
-          if(helix_dir == TrkFitDirection::FitDirection::upstream  ) ++nUpstream_;
-        } //end track fit result loop
+          hfit.good_ |= goodAlternate(*ktrk);
+          hfit.ktrks_.emplace_back(helix_dir,std::move(ktrk));
+        }
+        if(hfit.ktrks_.empty()) continue;
+        if(alternates_) {
+          // a good fit replaces the earlier fits of the same particle, otherwise the earlier one stays
+          if(hfit.good_)
+            std::erase_if(hfits,isAlternate);
+          else if(std::any_of(hfits.begin(),hfits.end(),isAlternate))
+            continue;
+        }
+        hfits.push_back(std::move(hfit));
       } //end helix seed loop
     } //end helix colllection loop
+
+    // complete and save the fits
+    for(auto& hfit : hfits) {
+      for(auto& [helix_dir, ktrk] : hfit.ktrks_) {
+        if(muconfig_.schedule().size() > 0)kkfit_.metaUnbiasStrawHits(muconfig_,*ktrk);
+        // extrapolate as required
+        if(extrap_)extrap_->extrapolate(*ktrk);
+        if(print_>1) ktrk->printFit(std::cout,print_-1);
+        // save the fit result
+        auto const& hptr = hfit.helix_;
+        TrkFitFlag fitflag(hptr->status());
+        fitflag.merge(fitflag_);
+        if(hfit.ambdir_) fitflag.merge(TrkFitFlag::AmbFitDir);
+        // sample the fit as requested
+        kkfit_.sampleFit(*ktrk);
+        // convert to seed output format
+        auto kkseed = kkfit_.createSeed(*ktrk,fitflag,*calo_h,*nominalTracker_h,*trackerstatus);
+        if(print_>0) print_track_info(kkseed, *ktrk);
+        kkseedcol->push_back(kkseed);
+        // fill assns with the helix seed
+        auto kseedptr = art::Ptr<KalSeed>(KalSeedCollectionPID,kkseedcol->size()-1,KalSeedCollectionGetter);
+        kkseedassns->addSingle(kseedptr,hptr);
+        // estimate the ST material transited by the fit and its extrapolation
+        if(sttransit_){
+          sttcol->push_back(sttransit_->STTransit(ktrk->fitTraj()));
+          sttassns->addSingle(kseedptr,art::Ptr<TrkMaterialTransit>(sttPID,sttcol->size()-1,sttGetter));
+        }
+        // save (unpersistable) KKTrk in the event
+        ktrkcol->push_back(ktrk.release());
+        //increment the counts
+        if(helix_dir == TrkFitDirection::FitDirection::downstream) ++nDownstream_;
+        if(helix_dir == TrkFitDirection::FitDirection::upstream  ) ++nUpstream_;
+      } //end track fit result loop
+    } //end helix fit loop
 
     // put the output products into the event
     if(print_ > 0) std::cout << "Fitted " << ktrkcol->size() << " tracks from " << nseed << " Seeds" << std::endl;
@@ -538,6 +595,12 @@ namespace mu2e {
     return retval;
   }
 
+  bool LoopHelixFit::goodAlternate(KKTRK const& ktrk) const {
+    if(!ktrk.fitStatus().usable() || ktrk.fitStatus().chisq_.probability() < minFitCon_) return false;
+    unsigned nactive = std::count_if(ktrk.strawHits().begin(),ktrk.strawHits().end(),[](auto const& shptr) { return shptr->active(); });
+    return nactive >= minNActive_;
+  }
+
   bool LoopHelixFit::goodHelix(HelixSeed const& hseed) const {
     // check helicity.  The test on the charge and helicity
     if(!hseed.status().hasAllProperties(goodseed_)) return false;
@@ -593,6 +656,7 @@ namespace mu2e {
       printf("[LoopHelixFit::%s::%s] Saw %i helix seeds, %i had ambiguous dz/dt slopes, accepted %i downstream and %i upstream fits\n",
           __func__, moduleDescription().moduleLabel().c_str(), nSeen_, nAmbiguous_, nDownstream_, nUpstream_);
       printf("Number of fits: %i;  number of helices skipped: %i \n ", nFit_, nSkipped_);
+      if(alternates_) printf("Number of helices not fit because an alternative had a good fit: %i\n", nAlternate_);
     }
   }
 }
