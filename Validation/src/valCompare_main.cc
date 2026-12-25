@@ -88,8 +88,8 @@ int main(int argc, char** argv) {
   bool q22 = false;
   int llim = -1;
   int ulim = 999;
-  int under = 1;
-  int over = 1;
+  int under = 0;  // 0 = include, 1 = ignore
+  int over = 0;
   int indep = 0;
 
   char* webPage = nullptr;
@@ -98,7 +98,7 @@ int main(int argc, char** argv) {
   char c;
 
   opterr = 0;
-  while ((c = getopt(argc, argv, "hv:a:e:ibc:d:m:qsr12l:g:uo:p:w:")) != -1)
+  while ((c = getopt(argc, argv, "hv:a:e:ibc:d:m:qsr12l:g:uop:w:")) != -1)
     switch (c) {
       case 'h':
         valCompare_usage();
