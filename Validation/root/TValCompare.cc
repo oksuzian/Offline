@@ -10,10 +10,20 @@
 
 // ClassImp(TValCompare)
 
+namespace {
+// the classes that Analyze compares
+bool isCompared(TObject* oo) {
+  for (auto name : {"TH1F", "TH1D", "TH2F", "TH2D", "TProfile", "TEfficiency"})
+    if (oo->ClassName() == TString(name)) return true;
+  return false;
+}
+}  // namespace
+
 //_____________________________________________________________________________
 void TValCompare::Delete(Option_t* Opt) {
   fList.Delete();
   fDirs.Clear();  // the directories belong to the files
+  fMissing.clear();
   if (fFile1) {
     if (fFile1->IsOpen()) fFile1->Close();
     delete fFile1;
@@ -171,15 +181,22 @@ Int_t TValCompare::Analyze(Option_t* Opt) {
     if (!dj) {
       if (fVerbose > 0)
         printf("Warning: did not find directory %s in file 2\n", path.Data());
-      continue;
     }
 
     // look in this directory for histograms
     TIter ith(di->GetListOfKeys());
     while ((kk = (TKey*)ith.Next())) {
       o1 = di->Get(kk->GetName());
-      o2 = dj->Get(kk->GetName());
-      if (o2) {
+      o2 = (dj ? dj->Get(kk->GetName()) : nullptr);
+      if (!o2) {
+        // "[info]" in the title: not part of the summary, see Summary()
+        if (isCompared(o1) && !TString(o1->GetTitle()).Contains("[info]")) {
+          fMissing.push_back(path + "/" + o1->GetName());
+          if (fVerbose > 0 && dj)
+            printf("Warning: did not find histogram %s in file 2\n",
+                   fMissing.back().Data());
+        }
+      } else {
         bool ok1, ok2;
         int htype = 0;
         TValHist* hh = nullptr;
@@ -237,6 +254,8 @@ void TValCompare::Report(Option_t* Opt) {
     bool qStat = (hh->GetStatus() >= fMinStat && hh->GetStatus() <= fMaxStat);
     if (qStat) hh->Summary();
   }
+  for (auto const& name : fMissing)
+    printf("missing from file 2: %s\n", name.Data());
 }
 
 //_____________________________________________________________________________
@@ -278,7 +297,11 @@ void TValCompare::Summary(Option_t* Opt) {
   printf("%5d had unknown status\n", nUnknown);
   printf("%5d could not be compared\n", nCantCompare);
   printf("%5d had at least one histogram empty\n", nEmpty);
-  printf("%5d failed loose comparison\n", nFail + nCantCompare + nUnknown);
+  // only if there are any, so that the usual summary keeps its format
+  int nMissing = fMissing.size();
+  if (nMissing > 0) printf("%5d missing from file 2\n", nMissing);
+  printf("%5d failed loose comparison\n",
+         nFail + nCantCompare + nUnknown + nMissing);
   printf("%5d passed loose comparison, failed tight\n", nLoose);
   printf("%5d passed tight comparison, not perfect match\n", nTight);
   printf("%5d had perfect match\n", nPerfect);
@@ -451,6 +474,11 @@ void TValCompare::SaveAs(const char* filename, Option_t* option) const {
     inf << "<h2>" << fFileN1 << " (hist)<BR>&nbsp&nbsp vs &nbsp&nbsp<BR>";
     inf << fFileN2 << " (dots)</h2>\n";
     inf << "<BR><BR>\n";
+    if (!fMissing.empty()) {
+      inf << "<font color=Red>" << fMissing.size() << " missing from file 2:";
+      for (auto const& name : fMissing) inf << "<BR>&nbsp&nbsp" << name;
+      inf << "</font><BR><BR>\n";
+    }
     inf << "<TABLE>\n";
     inf << "<TR><TD width=120 align=left>KS</TD>\n";
     inf << "<TD width=120 align=left>Fraction</TD>\n";

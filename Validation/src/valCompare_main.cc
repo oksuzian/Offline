@@ -30,6 +30,7 @@ void valCompare_usage() {
          "  2 = matches > 99% in K-S or fractional test\n"
          "  3 = matches < 99% in K-S or fractional test\n"
          "  11 = can't compare\n"
+         "  Histograms that FILE2 lacks count as failed in the summary.\n"
          "  \n"
          "  Examples:\n"
          "    - browse plots which fail lose and tight criteria\n"

@@ -11,6 +11,7 @@
 #include "TObjArray.h"
 #include "TObject.h"
 #include "TString.h"
+#include <vector>
 
 class TValCompare : public TObject {
  public:
@@ -61,6 +62,7 @@ class TValCompare : public TObject {
 
   TObjArray fList;  // list of histogram objects being compared
   TObjArray fDirs;  // list of directories to analyze
+  std::vector<TString> fMissing;  //! histograms of file 1 that file 2 lacks
 
   Int_t fVerbose;
   Int_t fMinStat;
