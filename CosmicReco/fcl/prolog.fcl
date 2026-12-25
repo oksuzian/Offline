@@ -14,7 +14,7 @@ CosmicReco : {
       Noutliers : 2
       maxNiter : 1000
       minNHitsTimeCluster : 0
-      MaxSeedChi2DOF : 2.5
+      MaxSeedChi2DOF : 10
       MaxDeltaChi2 : 0.001
       MaxPosDev : 200
       MaxDOCA : 2.5
